@@ -15,11 +15,11 @@ var body_mesh: MeshInstance3D
 
 
 func _ready() -> void:
-	# The arm extends behind the player (+Z); the camera faces forward (-Z).
+	# Rotate the arm behind the player. Keep the camera facing its default -Z direction.
 	spring_arm.rotation.y = PI
 	spring_arm.spring_length = third_person_distance
 	spring_arm.collision_mask = camera_collision_mask
-	camera.rotation.y = PI
+	camera.rotation = Vector3.ZERO
 	camera.current = true
 	body_mesh = get_parent().get_node_or_null("BodyMesh") as MeshInstance3D
 	_update_body_visibility()
