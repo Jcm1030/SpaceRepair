@@ -32,7 +32,7 @@ func _physics_process(delta: float) -> void:
 
 	if mobile_controls and mobile_controls.has_method("get_move_vector"):
 		move_input = mobile_controls.get_move_vector()
-		# Touch coordinates increase downward; convert to the same convention as Input.get_vector().
+		# Convert the joystick's positive-up value to Input.get_vector() convention.
 		move_input.y = -move_input.y
 		look_delta = mobile_controls.consume_look_delta()
 	else:
@@ -42,13 +42,17 @@ func _physics_process(delta: float) -> void:
 	camera_pitch = clampf(camera_pitch - look_delta.y * look_sensitivity, -0.75, 0.25)
 	camera_pivot.rotation.x = camera_pitch
 
-	# Transform the input through the camera pivot's world basis so movement follows
-	# the camera yaw, regardless of the player's or scene's world orientation.
-	var camera_basis := camera_pivot.global_transform.basis
-	var direction := camera_basis * Vector3(move_input.x, 0.0, move_input.y)
-	direction.y = 0.0
+	# Use the actual camera orientation. The SpringArm is rotated 180 degrees
+	# to place the camera behind the player, so CameraPivot's basis is not
+	# the same as the direction the camera is actually viewing.
+	var camera_basis := camera.global_transform.basis
+	var camera_forward := Vector3(-camera_basis.z.x, 0.0, -camera_basis.z.z).normalized()
+	var camera_right := Vector3(camera_basis.x.x, 0.0, camera_basis.x.z).normalized()
 
-	# Preserve analog joystick strength, while preventing faster diagonal movement.
+	# Input.get_vector() returns negative Y for forward.
+	var direction := camera_right * move_input.x + camera_forward * -move_input.y
+
+	# Keep analog strength and prevent diagonal movement from being faster.
 	if direction.length_squared() > 1.0:
 		direction = direction.normalized()
 
