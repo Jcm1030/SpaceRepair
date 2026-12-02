@@ -139,7 +139,11 @@ func _create_station(station_name: String, station_text: String, station_positio
 	station.rotation.y = station_rotation
 	add_child(station)
 
-	_add_box(station, "ConsoleBase", Vector3(1.75, 1.15, 0.82), Vector3(0.0, 0.58, 0.0), _wall_material, true)
+	var console_body := _add_box(station, "ConsoleBase", Vector3(1.75, 1.15, 0.82), Vector3(0.0, 0.58, 0.0), _wall_material, true)
+	console_body.add_to_group("interactable")
+	console_body.set_meta("interaction_title", station_text.replace("\\n", " "))
+	console_body.set_meta("interaction_description", "Inspect this damaged ship system.")
+	console_body.set_meta("interaction_kind", "station")
 	_add_box(station, "ConsoleFoot", Vector3(1.9, 0.12, 0.9), Vector3(0.0, 0.08, 0.0), _dark_material)
 	_add_box(station, "ConsoleScreen", Vector3(1.38, 0.72, 0.075), Vector3(0.0, 1.42, 0.405), _screen_material)
 	_add_box(station, "ConsoleAccent", Vector3(1.42, 0.055, 0.09), Vector3(0.0, 1.82, 0.405), accent_material)
@@ -180,7 +184,11 @@ func _build_tool_cabinet() -> void:
 	cabinet.rotation.y = PI
 	add_child(cabinet)
 
-	_add_box(cabinet, "CabinetBody", Vector3(1.35, 1.75, 0.62), Vector3(0.0, 0.88, 0.0), _wall_material, true)
+	var cabinet_body := _add_box(cabinet, "CabinetBody", Vector3(1.35, 1.75, 0.62), Vector3(0.0, 0.88, 0.0), _wall_material, true)
+	cabinet_body.add_to_group("interactable")
+	cabinet_body.set_meta("interaction_title", "TOOL CABINET")
+	cabinet_body.set_meta("interaction_description", "Collect a basic repair toolkit.")
+	cabinet_body.set_meta("interaction_kind", "tool")
 	_add_box(cabinet, "CabinetDoor", Vector3(1.12, 1.48, 0.06), Vector3(0.0, 0.9, 0.345), _dark_material)
 	_add_box(cabinet, "CabinetStatusStrip", Vector3(0.82, 0.055, 0.07), Vector3(0.0, 1.52, 0.39), _cyan_material)
 	_add_box(cabinet, "CabinetHandle", Vector3(0.07, 0.3, 0.07), Vector3(0.43, 0.9, 0.4), _amber_material)

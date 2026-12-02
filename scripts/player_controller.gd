@@ -4,42 +4,144 @@ extends CharacterBody3D
 @export var acceleration: float = 14.0
 @export var gravity: float = 18.0
 @export var look_sensitivity: float = 0.006
+@export var interaction_distance: float = 3.2
 
 @onready var camera_pivot: Node3D = $CameraPivot
+@onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 
 var mobile_controls: Control
 var camera_pitch: float = -0.16
+var current_target: StaticBody3D
+var inventory: Array[String] = []
+var prompt_label: Label
+var prompt_panel: PanelContainer
+var interact_button: Button
+var status_label: Label
+var pov_button: Button
+
 
 func _ready() -> void:
-    mobile_controls = get_tree().current_scene.get_node_or_null("MobileControls")
-    camera_pivot.rotation.x = camera_pitch
+	mobile_controls = get_tree().current_scene.get_node_or_null("MobileControls")
+	camera_pivot.rotation.x = camera_pitch
+	_build_interaction_ui()
+
 
 func _physics_process(delta: float) -> void:
-    var move_input := Vector2.ZERO
-    var look_delta := Vector2.ZERO
+	var move_input := Vector2.ZERO
+	var look_delta := Vector2.ZERO
+	if mobile_controls and mobile_controls.has_method("get_move_vector"):
+		move_input = mobile_controls.get_move_vector()
+		look_delta = mobile_controls.consume_look_delta()
+	else:
+		move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
-    if mobile_controls and mobile_controls.has_method("get_move_vector"):
-        move_input = mobile_controls.get_move_vector()
-        look_delta = mobile_controls.consume_look_delta()
-    else:
-        move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	camera_pivot.rotation.y -= look_delta.x * look_sensitivity
+	camera_pitch = clampf(camera_pitch - look_delta.y * look_sensitivity, -0.75, 0.25)
+	camera_pivot.rotation.x = camera_pitch
 
-    camera_pivot.rotation.y -= look_delta.x * look_sensitivity
-    camera_pitch = clampf(camera_pitch - look_delta.y * look_sensitivity, -0.75, 0.25)
-    camera_pivot.rotation.x = camera_pitch
+	var yaw := camera_pivot.global_rotation.y
+	var forward := Vector3(sin(yaw), 0.0, -cos(yaw))
+	var right := Vector3(-forward.z, 0.0, forward.x)
+	# The joystick uses Vector2.up (negative Y) for forward movement.
+	var direction := (right * move_input.x + forward * move_input.y).normalized()
+	var target_velocity := direction * move_speed
+	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
+	velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	else:
+		velocity.y = 0.0
+	move_and_slide()
+	_update_interaction_target()
 
-    var camera_yaw := camera_pivot.global_rotation.y
-    var forward := Vector3(sin(camera_yaw), 0.0, -cos(camera_yaw))
-    var right := Vector3(-forward.z, 0.0, forward.x)
-    var direction := (right * move_input.x + forward * move_input.y).normalized()
 
-    var target_velocity := direction * move_speed
-    velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
-    velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
+func _build_interaction_ui() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "InteractionUI"
+	add_child(layer)
 
-    if not is_on_floor():
-        velocity.y -= gravity * delta
-    else:
-        velocity.y = 0.0
+	prompt_panel = PanelContainer.new()
+	prompt_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	prompt_panel.position = Vector2(-190.0, 28.0)
+	prompt_panel.custom_minimum_size = Vector2(380.0, 70.0)
+	prompt_panel.visible = false
+	layer.add_child(prompt_panel)
 
-    move_and_slide()
+	prompt_label = Label.new()
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	prompt_panel.add_child(prompt_label)
+
+	interact_button = Button.new()
+	interact_button.text = "INTERACT"
+	interact_button.custom_minimum_size = Vector2(160.0, 64.0)
+	interact_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	interact_button.position = Vector2(-190.0, -125.0)
+	interact_button.add_theme_font_size_override("font_size", 20)
+	interact_button.visible = false
+	interact_button.pressed.connect(_interact)
+	layer.add_child(interact_button)
+
+	status_label = Label.new()
+	status_label.text = "TOOLS: 0"
+	status_label.position = Vector2(24.0, 22.0)
+	status_label.add_theme_font_size_override("font_size", 18)
+	layer.add_child(status_label)
+
+	pov_button = Button.new()
+	pov_button.text = "POV: THIRD"
+	pov_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pov_button.position = Vector2(-172.0, 22.0)
+	pov_button.custom_minimum_size = Vector2(150.0, 54.0)
+	pov_button.add_theme_font_size_override("font_size", 16)
+	pov_button.pressed.connect(_toggle_pov)
+	layer.add_child(pov_button)
+
+
+func _toggle_pov() -> void:
+	if not camera_pivot.has_method("toggle_pov"):
+		return
+	var first_person: bool = camera_pivot.toggle_pov()
+	pov_button.text = "POV: FIRST" if first_person else "POV: THIRD"
+
+
+func _update_interaction_target() -> void:
+	var start := camera.global_position
+	var finish := start + (-camera.global_transform.basis.z * interaction_distance)
+	var query := PhysicsRayQueryParameters3D.create(start, finish)
+	query.exclude = [self]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	current_target = null
+	if not hit.is_empty():
+		var collider: Object = hit.get("collider")
+		if collider is StaticBody3D and collider.is_in_group("interactable"):
+			current_target = collider as StaticBody3D
+
+	var visible_target := is_instance_valid(current_target)
+	prompt_panel.visible = visible_target
+	interact_button.visible = visible_target
+	if visible_target:
+		prompt_label.text = "%s\n%s" % [
+			str(current_target.get_meta("interaction_title", "OBJECT")),
+			str(current_target.get_meta("interaction_description", ""))
+		]
+
+
+func _interact() -> void:
+	if not is_instance_valid(current_target):
+		return
+	var kind := str(current_target.get_meta("interaction_kind", ""))
+	if kind == "tool":
+		if not inventory.has("Repair Toolkit"):
+			inventory.append("Repair Toolkit")
+			status_label.text = "TOOLS: 1  |  REPAIR KIT ACQUIRED"
+			current_target.set_meta("interaction_description", "Toolkit collected.")
+		else:
+			status_label.text = "REPAIR TOOLKIT ALREADY COLLECTED"
+	elif kind == "station":
+		var station := str(current_target.get_meta("interaction_title", "SYSTEM"))
+		if inventory.has("Repair Toolkit"):
+			status_label.text = "INSPECTED: %s  |  TOOLKIT READY" % station
+		else:
+			status_label.text = "INSPECTED: %s  |  FIND THE TOOLKIT FIRST"
