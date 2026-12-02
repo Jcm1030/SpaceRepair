@@ -42,7 +42,8 @@ func _physics_process(delta: float) -> void:
 	var yaw := camera_pivot.global_rotation.y
 	var forward := Vector3(sin(yaw), 0.0, -cos(yaw))
 	var right := Vector3(-forward.z, 0.0, forward.x)
-	var direction := (right * move_input.x + forward * move_input.y).normalized()
+	# The joystick uses Vector2.up (negative Y) for forward movement.
+	var direction := (right * move_input.x - forward * move_input.y).normalized()
 	var target_velocity := direction * move_speed
 	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
