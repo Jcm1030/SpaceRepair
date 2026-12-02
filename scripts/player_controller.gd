@@ -29,8 +29,11 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	var move_input := Vector2.ZERO
 	var look_delta := Vector2.ZERO
+
 	if mobile_controls and mobile_controls.has_method("get_move_vector"):
 		move_input = mobile_controls.get_move_vector()
+		# Touch coordinates increase downward; convert to the same convention as Input.get_vector().
+		move_input.y = -move_input.y
 		look_delta = mobile_controls.consume_look_delta()
 	else:
 		move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -39,11 +42,16 @@ func _physics_process(delta: float) -> void:
 	camera_pitch = clampf(camera_pitch - look_delta.y * look_sensitivity, -0.75, 0.25)
 	camera_pivot.rotation.x = camera_pitch
 
-	var yaw := camera_pivot.global_rotation.y
-	var forward := Vector3(sin(yaw), 0.0, -cos(yaw))
-	var right := Vector3(-forward.z, 0.0, forward.x)
-	# The joystick uses Vector2.up (negative Y) for forward movement.
-	var direction := (right * move_input.x - forward * move_input.y).normalized()
+	# Transform the input through the camera pivot's world basis so movement follows
+	# the camera yaw, regardless of the player's or scene's world orientation.
+	var camera_basis := camera_pivot.global_transform.basis
+	var direction := camera_basis * Vector3(move_input.x, 0.0, move_input.y)
+	direction.y = 0.0
+
+	# Preserve analog joystick strength, while preventing faster diagonal movement.
+	if direction.length_squared() > 1.0:
+		direction = direction.normalized()
+
 	var target_velocity := direction * move_speed
 	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
@@ -144,4 +152,4 @@ func _interact() -> void:
 		if inventory.has("Repair Toolkit"):
 			status_label.text = "INSPECTED: %s  |  TOOLKIT READY" % station
 		else:
-			status_label.text = "INSPECTED: %s  |  FIND THE TOOLKIT FIRST"
+			status_label.text = "INSPECTED: %s  |  FIND THE TOOLKIT FIRST" % station
