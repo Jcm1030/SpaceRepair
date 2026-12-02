@@ -7,7 +7,7 @@ extends CharacterBody3D
 @export var interaction_distance: float = 3.2
 
 @onready var camera_pivot: Node3D = $CameraPivot
-@onready var camera: Camera3D = $CameraPivot/Camera3D
+@onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 
 var mobile_controls: Control
 var camera_pitch: float = -0.16
@@ -17,6 +17,7 @@ var prompt_label: Label
 var prompt_panel: PanelContainer
 var interact_button: Button
 var status_label: Label
+var pov_button: Button
 
 
 func _ready() -> void:
@@ -87,6 +88,22 @@ func _build_interaction_ui() -> void:
 	status_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(status_label)
 
+	pov_button = Button.new()
+	pov_button.text = "POV: THIRD"
+	pov_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pov_button.position = Vector2(-172.0, 22.0)
+	pov_button.custom_minimum_size = Vector2(150.0, 54.0)
+	pov_button.add_theme_font_size_override("font_size", 16)
+	pov_button.pressed.connect(_toggle_pov)
+	layer.add_child(pov_button)
+
+
+func _toggle_pov() -> void:
+	if not camera_pivot.has_method("toggle_pov"):
+		return
+	var first_person: bool = camera_pivot.toggle_pov()
+	pov_button.text = "POV: FIRST" if first_person else "POV: THIRD"
+
 
 func _update_interaction_target() -> void:
 	var start := camera.global_position
@@ -126,4 +143,4 @@ func _interact() -> void:
 		if inventory.has("Repair Toolkit"):
 			status_label.text = "INSPECTED: %s  |  TOOLKIT READY" % station
 		else:
-			status_label.text = "INSPECTED: %s  |  FIND THE TOOLKIT FIRST" % station
+			status_label.text = "INSPECTED: %s  |  FIND THE TOOLKIT FIRST"
