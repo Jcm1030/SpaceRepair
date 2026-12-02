@@ -39,7 +39,7 @@ func _physics_process(delta: float) -> void:
 		move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 	camera_pivot.rotation.y -= look_delta.x * look_sensitivity
-	camera_pitch = clampf(camera_pitch - look_delta.y * look_sensitivity, -0.75, 0.25)
+	camera_pitch = clampf(camera_pitch + look_delta.y * look_sensitivity, -0.75, 0.25)
 	camera_pivot.rotation.x = camera_pitch
 
 	# Use the actual camera orientation. The SpringArm is rotated 180 degrees
