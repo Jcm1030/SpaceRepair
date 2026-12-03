@@ -47,6 +47,9 @@ func is_first_person_active() -> bool:
 
 
 func _update_body_visibility() -> void:
+	# Arms are created by the parent controller after this child enters the tree.
+	if not is_instance_valid(first_person_arms):
+		first_person_arms = camera.get_node_or_null("FirstPersonArms") as Node3D
 	# The capsule is only a collision-era placeholder; show the detailed suit model.
 	if is_instance_valid(body_mesh):
 		body_mesh.visible = false
