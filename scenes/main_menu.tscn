@@ -1,0 +1,45 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
+[ext_resource type="PackedScene" path="res://scenes/engineering_deck.tscn" id="2_deck"]
+[ext_resource type="PackedScene" path="res://scenes/engineer_character.tscn" id="3_engineer"]
+
+[sub_resource type="Environment" id="Environment_menu"]
+background_mode = 1
+background_color = Color(0.015, 0.025, 0.045, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.28, 0.38, 0.52, 1)
+ambient_light_energy = 0.85
+tonemap_mode = 3
+glow_enabled = true
+glow_intensity = 0.15
+glow_bloom = 0.08
+
+[sub_resource type="BoxMesh" id="BoxMesh_menu_floor"]
+size = Vector3(18, 0.3, 12)
+
+[node name="MainMenu" type="Node3D"]
+script = ExtResource("1_menu")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_menu")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.82, 0.48, 0.0)
+light_color = Color(0.72, 0.82, 0.95, 1)
+light_energy = 1.0
+shadow_enabled = false
+
+[node name="MenuFloor" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.16, 0)
+mesh = SubResource("BoxMesh_menu_floor")
+
+[node name="EngineeringDeck" parent="." instance=ExtResource("2_deck")]
+
+[node name="MenuEngineer" parent="." instance=ExtResource("3_engineer")]
+position = Vector3(2.8, 0.0, 0.0)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+fov = 58.0
+

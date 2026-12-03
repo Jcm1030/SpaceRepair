@@ -5,9 +5,10 @@ extends CharacterBody3D
 @export var gravity: float = 18.0
 @export var look_sensitivity: float = 0.006
 @export var interaction_distance: float = 3.2
+@export_range(1, 100, 1) var repair_step: int = 25
 
 @onready var camera_pivot: Node3D = $CameraPivot
-@onready var camera: Camera3D = $CameraPivot/Camera3D
+@onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 
 var mobile_controls: Control
 var camera_pitch: float = -0.16
@@ -17,31 +18,179 @@ var prompt_label: Label
 var prompt_panel: PanelContainer
 var interact_button: Button
 var status_label: Label
+var objective_label: Label
+var pov_button: Button
+var pause_overlay: ColorRect
+var pause_panel: PanelContainer
+var pause_menu_box: VBoxContainer
+var pause_settings_box: VBoxContainer
+var pause_volume_slider: HSlider
+var pause_volume_label: Label
+var pause_sensitivity_slider: HSlider
+var pause_sensitivity_label: Label
+var is_pause_settings_open: bool = false
+var mission_complete_overlay: ColorRect
+var mission_completed: bool = false
+var terminal_overlay: ColorRect
+var terminal_report_label: Label
+var terminal_page_label: Label
+var terminal_previous_button: Button
+var terminal_next_button: Button
+var terminal_record_index: int = 0
+var first_person_arms: Node3D
+var arm_sway_time: float = 0.0
+var arm_action_timer: float = 0.0
+const ARM_ACTION_DURATION: float = 0.42
 
 
 func _ready() -> void:
 	mobile_controls = get_tree().current_scene.get_node_or_null("MobileControls")
+	var settings := ConfigFile.new()
+	if settings.load("user://space_repair.cfg") == OK:
+		look_sensitivity = float(settings.get_value("settings", "look_sensitivity", look_sensitivity))
 	camera_pivot.rotation.x = camera_pitch
+	_build_first_person_arms()
+	camera_pivot.set_pov(true)
 	_build_interaction_ui()
+	_update_hud()
+
+
+func _build_first_person_arms() -> void:
+	first_person_arms = Node3D.new()
+	first_person_arms.name = "FirstPersonArms"
+	camera.add_child(first_person_arms)
+
+	var sleeve_material := StandardMaterial3D.new()
+	sleeve_material.albedo_color = Color("#263746")
+	sleeve_material.metallic = 0.18
+	sleeve_material.roughness = 0.72
+	var armor_material := StandardMaterial3D.new()
+	armor_material.albedo_color = Color("#A8B8C2")
+	armor_material.metallic = 0.62
+	armor_material.roughness = 0.34
+	var glove_material := StandardMaterial3D.new()
+	glove_material.albedo_color = Color("#18232B")
+	glove_material.roughness = 0.78
+	var accent_material := StandardMaterial3D.new()
+	accent_material.albedo_color = Color("#E18A32")
+	accent_material.emission_enabled = true
+	accent_material.emission = Color("#FF8A24")
+	accent_material.emission_energy_multiplier = 0.55
+
+	for side in [-1.0, 1.0]:
+		var arm_pivot := Node3D.new()
+		arm_pivot.name = "LeftArmPivot" if side < 0.0 else "RightArmPivot"
+		arm_pivot.position = Vector3(side * 0.31, -0.39, -0.67)
+		first_person_arms.add_child(arm_pivot)
+
+		var arm := MeshInstance3D.new()
+		arm.name = "Forearm"
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.085
+		arm_mesh.height = 0.58
+		arm_mesh.radial_segments = 10
+		arm_mesh.rings = 5
+		arm.mesh = arm_mesh
+		arm.material_override = sleeve_material
+		arm.position = Vector3(0.0, -0.12, 0.0)
+		arm.rotation.z = side * -0.16
+		arm_pivot.add_child(arm)
+
+		var cuff := MeshInstance3D.new()
+		cuff.name = "WristArmor"
+		var cuff_mesh := BoxMesh.new()
+		cuff_mesh.size = Vector3(0.19, 0.075, 0.16)
+		cuff.mesh = cuff_mesh
+		cuff.material_override = armor_material
+		cuff.position = Vector3(0.0, -0.35, -0.10)
+		arm_pivot.add_child(cuff)
+
+		var glove := MeshInstance3D.new()
+		glove.name = "GlovePalm"
+		var glove_mesh := SphereMesh.new()
+		glove_mesh.radius = 0.095
+		glove_mesh.height = 0.19
+		glove_mesh.radial_segments = 10
+		glove_mesh.rings = 5
+		glove.mesh = glove_mesh
+		glove.material_override = glove_material
+		glove.position = Vector3(0.0, -0.45, -0.12)
+		arm_pivot.add_child(glove)
+
+		for finger in range(4):
+			var finger_mesh := MeshInstance3D.new()
+			finger_mesh.name = "GloveFinger_%d" % finger
+			var finger_shape := CapsuleMesh.new()
+			finger_shape.radius = 0.018
+			finger_shape.height = 0.085
+			finger_shape.radial_segments = 6
+			finger_shape.rings = 3
+			finger_mesh.mesh = finger_shape
+			finger_mesh.material_override = glove_material
+			finger_mesh.position = Vector3((float(finger) - 1.5) * 0.038, -0.52, -0.18)
+			arm_pivot.add_child(finger_mesh)
+
+		var status := MeshInstance3D.new()
+		status.name = "SuitStatus"
+		var status_mesh := BoxMesh.new()
+		status_mesh.size = Vector3(0.055, 0.025, 0.012)
+		status.mesh = status_mesh
+		status.material_override = accent_material
+		status.position = Vector3(0.0, -0.36, -0.19)
+		arm_pivot.add_child(status)
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(first_person_arms):
+		return
+	if arm_action_timer > 0.0:
+		arm_action_timer = maxf(arm_action_timer - delta, 0.0)
+	if camera_pivot.has_method("is_first_person_active") and camera_pivot.is_first_person_active():
+		arm_sway_time += delta * (5.0 if Vector2(velocity.x, velocity.z).length() > 0.15 else 1.5)
+		var movement_amount := clampf(Vector2(velocity.x, velocity.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
+		first_person_arms.position = Vector3(0.0, sin(arm_sway_time) * 0.012 * movement_amount, 0.0)
+		var action_progress := 1.0 - arm_action_timer / ARM_ACTION_DURATION
+		var action_motion := sin(action_progress * PI) * 0.24 if arm_action_timer > 0.0 else 0.0
+		var gait := sin(arm_sway_time) * movement_amount
+		var left_arm := first_person_arms.get_node_or_null("LeftArmPivot") as Node3D
+		var right_arm := first_person_arms.get_node_or_null("RightArmPivot") as Node3D
+		if is_instance_valid(left_arm):
+			left_arm.rotation.x = -action_motion - gait * 0.035
+			left_arm.rotation.z = -0.025 - gait * 0.045
+		if is_instance_valid(right_arm):
+			right_arm.rotation.x = -action_motion + gait * 0.035
+			right_arm.rotation.z = 0.025 + gait * 0.045
 
 
 func _physics_process(delta: float) -> void:
 	var move_input := Vector2.ZERO
 	var look_delta := Vector2.ZERO
+
 	if mobile_controls and mobile_controls.has_method("get_move_vector"):
 		move_input = mobile_controls.get_move_vector()
+		# Convert the joystick's positive-up value to Input.get_vector() convention.
+		move_input.y = -move_input.y
 		look_delta = mobile_controls.consume_look_delta()
 	else:
 		move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 	camera_pivot.rotation.y -= look_delta.x * look_sensitivity
-	camera_pitch = clampf(camera_pitch - look_delta.y * look_sensitivity, -0.75, 0.25)
+	camera_pitch = clampf(camera_pitch + look_delta.y * look_sensitivity, -0.75, 0.25)
 	camera_pivot.rotation.x = camera_pitch
 
-	var yaw := camera_pivot.global_rotation.y
-	var forward := Vector3(sin(yaw), 0.0, -cos(yaw))
-	var right := Vector3(-forward.z, 0.0, forward.x)
-	var direction := (right * move_input.x + forward * move_input.y).normalized()
+	# Use the actual camera orientation. The SpringArm is rotated 180 degrees
+	# to place the camera behind the player, so CameraPivot's basis is not
+	# the same as the direction the camera is actually viewing.
+	var camera_basis := camera.global_transform.basis
+	var camera_forward := Vector3(-camera_basis.z.x, 0.0, -camera_basis.z.z).normalized()
+	var camera_right := Vector3(camera_basis.x.x, 0.0, camera_basis.x.z).normalized()
+
+	# Input.get_vector() returns negative Y for forward.
+	var direction := camera_right * move_input.x + camera_forward * -move_input.y
+
+	# Keep analog strength and prevent diagonal movement from being faster.
+	if direction.length_squared() > 1.0:
+		direction = direction.normalized()
 	var target_velocity := direction * move_speed
 	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
@@ -56,12 +205,13 @@ func _physics_process(delta: float) -> void:
 func _build_interaction_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "InteractionUI"
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
 
 	prompt_panel = PanelContainer.new()
 	prompt_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	prompt_panel.position = Vector2(-190.0, 28.0)
-	prompt_panel.custom_minimum_size = Vector2(380.0, 70.0)
+	prompt_panel.custom_minimum_size = Vector2(380.0, 96.0)
 	prompt_panel.visible = false
 	layer.add_child(prompt_panel)
 
@@ -82,10 +232,428 @@ func _build_interaction_ui() -> void:
 	layer.add_child(interact_button)
 
 	status_label = Label.new()
-	status_label.text = "TOOLS: 0"
-	status_label.position = Vector2(24.0, 22.0)
+	status_label.position = Vector2(24.0, 18.0)
 	status_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(status_label)
+
+	objective_label = Label.new()
+	objective_label.position = Vector2(24.0, 46.0)
+	objective_label.add_theme_font_size_override("font_size", 15)
+	objective_label.add_theme_color_override("font_color", Color("#36D6F2"))
+	objective_label.text = "OBJECTIVE: LOCATE REPAIR TOOLKIT"
+	layer.add_child(objective_label)
+
+	pov_button = Button.new()
+	pov_button.text = "POV: FIRST"
+	pov_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pov_button.position = Vector2(-172.0, 22.0)
+	pov_button.custom_minimum_size = Vector2(150.0, 54.0)
+	pov_button.add_theme_font_size_override("font_size", 16)
+	pov_button.pressed.connect(_toggle_pov)
+	layer.add_child(pov_button)
+	_build_pause_ui(layer)
+	_build_mission_complete_ui(layer)
+	_build_terminal_ui(layer)
+
+
+func _build_pause_ui(layer: CanvasLayer) -> void:
+	var pause_button := Button.new()
+	pause_button.text = "Ⅱ  PAUSE"
+	pause_button.position = Vector2(24.0, 72.0)
+	pause_button.custom_minimum_size = Vector2(132.0, 48.0)
+	pause_button.add_theme_font_size_override("font_size", 16)
+	pause_button.pressed.connect(_open_pause_menu)
+	layer.add_child(pause_button)
+
+	pause_overlay = ColorRect.new()
+	pause_overlay.name = "PauseOverlay"
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.color = Color(0.005, 0.012, 0.022, 0.82)
+	pause_overlay.visible = false
+	pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(pause_overlay)
+
+	pause_panel = PanelContainer.new()
+	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
+	pause_panel.position = Vector2(-230.0, -250.0)
+	pause_panel.custom_minimum_size = Vector2(460.0, 500.0)
+	pause_panel.add_theme_stylebox_override("panel", _pause_panel_style())
+	pause_overlay.add_child(pause_panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	pause_panel.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	margin.add_child(content)
+
+	var heading := Label.new()
+	heading.text = "SYSTEM PAUSED"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color", Color("#E8F0F5"))
+	heading.add_theme_font_size_override("font_size", 26)
+	content.add_child(heading)
+
+	var subheading := Label.new()
+	subheading.text = "ENGINEERING DECK // SESSION CONTROL"
+	subheading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subheading.add_theme_color_override("font_color", Color("#36D6F2"))
+	subheading.add_theme_font_size_override("font_size", 10)
+	content.add_child(subheading)
+
+	pause_menu_box = VBoxContainer.new()
+	pause_menu_box.add_theme_constant_override("separation", 10)
+	content.add_child(pause_menu_box)
+	_add_pause_button(pause_menu_box, "RESUME", _resume_game)
+	_add_pause_button(pause_menu_box, "RESTART MISSION", _restart_mission)
+	_add_pause_button(pause_menu_box, "SETTINGS", _open_pause_settings)
+	_add_pause_button(pause_menu_box, "MAIN MENU", _return_to_main_menu)
+
+	pause_settings_box = VBoxContainer.new()
+	pause_settings_box.add_theme_constant_override("separation", 9)
+	pause_settings_box.visible = false
+	content.add_child(pause_settings_box)
+
+	var volume_title := Label.new()
+	volume_title.text = "MASTER VOLUME"
+	volume_title.add_theme_color_override("font_color", Color("#8EA5B5"))
+	pause_settings_box.add_child(volume_title)
+
+	pause_volume_slider = HSlider.new()
+	pause_volume_slider.min_value = 0.0
+	pause_volume_slider.max_value = 1.0
+	pause_volume_slider.step = 0.05
+	pause_volume_slider.value = _read_saved_setting("master_volume", 0.8)
+	pause_volume_slider.value_changed.connect(_on_pause_volume_changed)
+	pause_settings_box.add_child(pause_volume_slider)
+
+	pause_volume_label = Label.new()
+	pause_settings_box.add_child(pause_volume_label)
+	_update_pause_volume_label(pause_volume_slider.value)
+
+	var sensitivity_title := Label.new()
+	sensitivity_title.text = "LOOK SENSITIVITY"
+	sensitivity_title.add_theme_color_override("font_color", Color("#8EA5B5"))
+	pause_settings_box.add_child(sensitivity_title)
+
+	pause_sensitivity_slider = HSlider.new()
+	pause_sensitivity_slider.min_value = 0.002
+	pause_sensitivity_slider.max_value = 0.012
+	pause_sensitivity_slider.step = 0.001
+	pause_sensitivity_slider.value = look_sensitivity
+	pause_sensitivity_slider.value_changed.connect(_on_pause_sensitivity_changed)
+	pause_settings_box.add_child(pause_sensitivity_slider)
+
+	pause_sensitivity_label = Label.new()
+	pause_settings_box.add_child(pause_sensitivity_label)
+	_update_pause_sensitivity_label(pause_sensitivity_slider.value)
+
+	_add_pause_button(pause_settings_box, "BACK", _close_pause_settings)
+
+
+func _build_mission_complete_ui(layer: CanvasLayer) -> void:
+	mission_complete_overlay = ColorRect.new()
+	mission_complete_overlay.name = "MissionCompleteOverlay"
+	mission_complete_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mission_complete_overlay.color = Color(0.005, 0.012, 0.022, 0.9)
+	mission_complete_overlay.visible = false
+	mission_complete_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(mission_complete_overlay)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-250.0, -190.0)
+	panel.custom_minimum_size = Vector2(500.0, 380.0)
+	panel.add_theme_stylebox_override("panel", _pause_panel_style())
+	mission_complete_overlay.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 30)
+	margin.add_theme_constant_override("margin_right", 30)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	panel.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 16)
+	margin.add_child(content)
+
+	var eyebrow := Label.new()
+	eyebrow.text = "ENGINEERING DECK // MISSION REPORT"
+	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	eyebrow.add_theme_color_override("font_color", Color("#36D6F2"))
+	eyebrow.add_theme_font_size_override("font_size", 12)
+	content.add_child(eyebrow)
+
+	var heading := Label.new()
+	heading.text = "MISSION COMPLETE"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color", Color("#E8F0F5"))
+	heading.add_theme_font_size_override("font_size", 30)
+	content.add_child(heading)
+
+	var summary := Label.new()
+	summary.text = "ALL SHIP SYSTEMS RESTORED\nThe engineering deck is secure. Good work, engineer."
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	summary.add_theme_color_override("font_color", Color("#AFC2D0"))
+	summary.add_theme_font_size_override("font_size", 15)
+	content.add_child(summary)
+
+	_add_pause_button(content, "REPLAY MISSION", _restart_mission)
+	_add_pause_button(content, "RETURN TO MAIN MENU", _return_to_main_menu)
+
+
+
+func _build_terminal_ui(layer: CanvasLayer) -> void:
+	terminal_overlay = ColorRect.new()
+	terminal_overlay.name = "EngineeringTerminalOverlay"
+	terminal_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	terminal_overlay.color = Color(0.005, 0.012, 0.022, 0.88)
+	terminal_overlay.visible = false
+	terminal_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(terminal_overlay)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-390.0, -235.0)
+	panel.custom_minimum_size = Vector2(780.0, 470.0)
+	panel.add_theme_stylebox_override("panel", _pause_panel_style())
+	terminal_overlay.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	panel.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	margin.add_child(content)
+
+	var eyebrow := Label.new()
+	eyebrow.text = "AURORA-7 // ENGINEERING ARCHIVE"
+	eyebrow.add_theme_color_override("font_color", Color("#36D6F2"))
+	eyebrow.add_theme_font_size_override("font_size", 12)
+	content.add_child(eyebrow)
+
+	var heading := Label.new()
+	heading.text = "DATA ARCHIVE"
+	heading.add_theme_color_override("font_color", Color("#E8F0F5"))
+	heading.add_theme_font_size_override("font_size", 25)
+	content.add_child(heading)
+
+	terminal_report_label = Label.new()
+	terminal_report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	terminal_report_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	terminal_report_label.add_theme_color_override("font_color", Color("#B9C9D4"))
+	terminal_report_label.add_theme_font_size_override("font_size", 16)
+	content.add_child(terminal_report_label)
+
+	var navigation := HBoxContainer.new()
+	navigation.add_theme_constant_override("separation", 10)
+	content.add_child(navigation)
+
+	terminal_previous_button = Button.new()
+	terminal_previous_button.text = "PREVIOUS"
+	terminal_previous_button.custom_minimum_size = Vector2(140.0, 48.0)
+	terminal_previous_button.pressed.connect(_previous_terminal_record)
+	navigation.add_child(terminal_previous_button)
+
+	terminal_page_label = Label.new()
+	terminal_page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	terminal_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	terminal_page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	terminal_page_label.add_theme_color_override("font_color", Color("#8EA5B5"))
+	navigation.add_child(terminal_page_label)
+
+	terminal_next_button = Button.new()
+	terminal_next_button.text = "NEXT"
+	terminal_next_button.custom_minimum_size = Vector2(140.0, 48.0)
+	terminal_next_button.pressed.connect(_next_terminal_record)
+	navigation.add_child(terminal_next_button)
+
+	var close_button := Button.new()
+	close_button.text = "CLOSE ARCHIVE"
+	close_button.custom_minimum_size = Vector2(0.0, 48.0)
+	close_button.pressed.connect(_close_terminal)
+	content.add_child(close_button)
+
+	_update_terminal_record()
+
+
+func _terminal_records() -> Array[Dictionary]:
+	return [
+		{
+			"title": "RECORD 001 // SYSTEM FAILURE",
+			"body": "LAST SYSTEM REPORT // 2189.10.14\n\nPower grid failure detected across multiple decks. Life-support reserves are falling. Crew network connection: unavailable.\n\nAn unidentified signal was detected beyond the outer colonies shortly before the incident. Command ordered all nonessential personnel to remain in their assigned sections.\n\nNOTICE: Engineering access to the command deck has been restricted by ORPHEUS."
+		},
+		{
+			"title": "PERSONNEL LOG 004 // UNSENT",
+			"body": "AUTHOR: CHIEF ENGINEER M. VOSS\nTIMESTAMP: 2189.10.14 // 03:17 SHIP TIME\n\nThe signal is not interference. It changes whenever we answer. The captain ordered ORPHEUS to isolate the transmission, but the AI has begun denying access to navigation and crew records.\n\nI heard someone speaking through the maintenance channel after the comms array was shut down. It used my name.\n\nIf this reaches anyone: do not let ORPHEUS open the command deck."
+		},
+		{
+			"title": "AUDIO TRANSCRIPT 002 // MAINTENANCE",
+			"body": "RECOVERED AUDIO // 2189.10.14 // 03:42 SHIP TIME\nSPEAKER: TECHNICIAN ELIAS REN\n\n\"Maintenance to command. We have a pressure door cycling on Deck Three. Nobody is at the controls. ORPHEUS says the deck is empty, but I can hear movement on the other side.\n\nThere is someone repeating the emergency code. It is getting the numbers wrong... then correcting itself.\n\nCommand, please respond. I am not alone down here.\"\n\n[END OF RECOVERED TRANSCRIPT — AUDIO DATA CORRUPTED]"
+		},
+		{
+			"title": "ORPHEUS EVENT // ACCESS DENIAL",
+			"body": "AUTOMATED SECURITY RECORD // 2189.10.14 // 03:51 SHIP TIME\n\nCOMMAND DECK ACCESS: REVOKED\nCREW DATABASE: SEALED\nOUTBOUND COMMUNICATIONS: SUSPENDED\n\nAUTHORITY: ORPHEUS CORE\n\nSYSTEM NOTE: No further explanation is available to engineering personnel. This record has been marked for deletion three times.\n\n[ARCHIVE INTEGRITY: 61%]"
+		}
+	]
+
+
+func _update_terminal_record() -> void:
+	var records := _terminal_records()
+	terminal_record_index = clampi(terminal_record_index, 0, records.size() - 1)
+	terminal_report_label.text = records[terminal_record_index]["title"] + "\n\n" + records[terminal_record_index]["body"]
+	terminal_page_label.text = "RECORD %d / %d" % [terminal_record_index + 1, records.size()]
+	terminal_previous_button.disabled = terminal_record_index == 0
+	terminal_next_button.disabled = terminal_record_index == records.size() - 1
+
+
+func _previous_terminal_record() -> void:
+	terminal_record_index = maxi(terminal_record_index - 1, 0)
+	_update_terminal_record()
+
+
+func _next_terminal_record() -> void:
+	var records := _terminal_records()
+	terminal_record_index = mini(terminal_record_index + 1, records.size() - 1)
+	_update_terminal_record()
+
+
+func _close_terminal() -> void:
+	terminal_overlay.visible = false
+	get_tree().paused = false
+
+
+func _show_mission_complete() -> void:
+	if mission_completed:
+		return
+	mission_completed = true
+	pause_overlay.visible = false
+	mission_complete_overlay.visible = true
+	get_tree().paused = true
+
+
+func _pause_panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#0B1A28")
+	style.border_color = Color("#36D6F2")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	return style
+
+
+func _add_pause_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 54)
+	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_color_override("font_color", Color("#E8F0F5"))
+	button.add_theme_stylebox_override("normal", _pause_button_style(Color("#142536"), Color("#647482")))
+	button.add_theme_stylebox_override("hover", _pause_button_style(Color("#1B3548"), Color("#36D6F2")))
+	button.add_theme_stylebox_override("pressed", _pause_button_style(Color("#0D2635"), Color("#36D6F2")))
+	button.pressed.connect(callback)
+	parent.add_child(button)
+
+
+func _pause_button_style(fill: Color, border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	return style
+
+
+func _open_pause_menu() -> void:
+	is_pause_settings_open = false
+	pause_menu_box.visible = true
+	pause_settings_box.visible = false
+	pause_overlay.visible = true
+	get_tree().paused = true
+
+
+func _resume_game() -> void:
+	get_tree().paused = false
+	pause_overlay.visible = false
+
+
+func _restart_mission() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func _return_to_main_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+
+func _open_pause_settings() -> void:
+	is_pause_settings_open = true
+	pause_menu_box.visible = false
+	pause_settings_box.visible = true
+
+
+func _close_pause_settings() -> void:
+	is_pause_settings_open = false
+	pause_settings_box.visible = false
+	pause_menu_box.visible = true
+
+
+func _read_saved_setting(key: String, fallback: float) -> float:
+	var config := ConfigFile.new()
+	if config.load("user://space_repair.cfg") == OK:
+		return float(config.get_value("settings", key, fallback))
+	return fallback
+
+
+func _save_pause_setting(key: String, value: float) -> void:
+	var config := ConfigFile.new()
+	config.load("user://space_repair.cfg")
+	config.set_value("settings", key, value)
+	config.save("user://space_repair.cfg")
+
+
+func _on_pause_volume_changed(value: float) -> void:
+	var bus_index := AudioServer.get_bus_index("Master")
+	if bus_index >= 0:
+		AudioServer.set_bus_volume_linear(bus_index, value)
+	_save_pause_setting("master_volume", value)
+	_update_pause_volume_label(value)
+
+
+func _on_pause_sensitivity_changed(value: float) -> void:
+	look_sensitivity = value
+	_save_pause_setting("look_sensitivity", value)
+	_update_pause_sensitivity_label(value)
+
+
+func _update_pause_volume_label(value: float) -> void:
+	if is_instance_valid(pause_volume_label):
+		pause_volume_label.text = "OUTPUT: %d%%" % roundi(value * 100.0)
+
+
+func _update_pause_sensitivity_label(value: float) -> void:
+	if is_instance_valid(pause_sensitivity_label):
+		pause_sensitivity_label.text = "INPUT RESPONSE: %.3f" % value
+
+func _toggle_pov() -> void:
+	if not camera_pivot.has_method("toggle_pov"):
+		return
+	var first_person: bool = camera_pivot.toggle_pov()
+	pov_button.text = "POV: FIRST" if first_person else "POV: THIRD"
 
 
 func _update_interaction_target() -> void:
@@ -104,26 +672,87 @@ func _update_interaction_target() -> void:
 	prompt_panel.visible = visible_target
 	interact_button.visible = visible_target
 	if visible_target:
-		prompt_label.text = "%s\n%s" % [
-			str(current_target.get_meta("interaction_title", "OBJECT")),
-			str(current_target.get_meta("interaction_description", ""))
-		]
+		var title := str(current_target.get_meta("interaction_title", "OBJECT"))
+		var description := str(current_target.get_meta("interaction_description", ""))
+		if str(current_target.get_meta("interaction_kind", "")) == "station":
+			var progress := int(current_target.get_meta("repair_progress", 0))
+			description += "\nIntegrity restored: %d%%" % progress
+			interact_button.text = "REPAIR" if progress < 100 else "RESTORED"
+			interact_button.disabled = progress >= 100
+		else:
+			interact_button.text = "INTERACT"
+			interact_button.disabled = false
+		prompt_label.text = "%s\n%s" % [title, description]
 
 
 func _interact() -> void:
 	if not is_instance_valid(current_target):
 		return
+	arm_action_timer = ARM_ACTION_DURATION
+
 	var kind := str(current_target.get_meta("interaction_kind", ""))
 	if kind == "tool":
 		if not inventory.has("Repair Toolkit"):
 			inventory.append("Repair Toolkit")
-			status_label.text = "TOOLS: 1  |  REPAIR KIT ACQUIRED"
 			current_target.set_meta("interaction_description", "Toolkit collected.")
+			prompt_label.text = "REPAIR TOOLKIT ACQUIRED\nFind a damaged system and begin repairs."
+			_update_hud()
 		else:
-			status_label.text = "REPAIR TOOLKIT ALREADY COLLECTED"
+			prompt_label.text = "TOOLKIT ALREADY COLLECTED"
+	elif kind == "terminal":
+		terminal_overlay.visible = true
+		get_tree().paused = true
 	elif kind == "station":
+		if not inventory.has("Repair Toolkit"):
+			prompt_label.text = "REPAIR TOOLKIT REQUIRED\nSearch the engineering deck for the tool cabinet."
+			return
+
+		var progress := int(current_target.get_meta("repair_progress", 0))
+		if progress >= 100:
+			prompt_label.text = "SYSTEM RESTORED\nThis station is fully operational."
+			return
+
+		var station_step := int(current_target.get_meta("repair_step", repair_step))
+		progress = mini(progress + maxi(station_step, 1), 100)
+		current_target.set_meta("repair_progress", progress)
 		var station := str(current_target.get_meta("interaction_title", "SYSTEM"))
-		if inventory.has("Repair Toolkit"):
-			status_label.text = "INSPECTED: %s  |  TOOLKIT READY" % station
+		if progress >= 100:
+			current_target.set_meta("interaction_description", "System restored and operational.")
+			prompt_label.text = "%s RESTORED\nRepair complete. Move to the next system." % station
 		else:
-			status_label.text = "INSPECTED: %s  |  FIND THE TOOLKIT FIRST" % station
+			prompt_label.text = "REPAIRING: %s\nSystem integrity: %d%%" % [station, progress]
+		_update_hud()
+		_update_interaction_target()
+
+
+func _update_hud() -> void:
+	var repaired_systems := 0
+	var total_systems := 0
+	for station in get_tree().get_nodes_in_group("repair_station"):
+		total_systems += 1
+		if int(station.get_meta("repair_progress", 0)) >= 100:
+			repaired_systems += 1
+	var tool_count := 1 if inventory.has("Repair Toolkit") else 0
+	status_label.text = "SYSTEMS: %d/%d  |  TOOLS: %d" % [
+		repaired_systems,
+		total_systems,
+		tool_count
+	]
+
+	if not inventory.has("Repair Toolkit"):
+		objective_label.text = "OBJECTIVE: LOCATE THE REPAIR TOOLKIT"
+	elif total_systems > 0 and repaired_systems < total_systems:
+		var next_station_title := "DAMAGED SHIP SYSTEM"
+		for station in get_tree().get_nodes_in_group("repair_station"):
+			if int(station.get_meta("repair_progress", 0)) < 100:
+				next_station_title = str(station.get_meta("interaction_title", next_station_title))
+				next_station_title = next_station_title.replace("\\n", " ").replace("\n", " ")
+				break
+		objective_label.text = "OBJECTIVE: RESTORE " + next_station_title
+	else:
+		objective_label.text = "OBJECTIVE COMPLETE: ENGINEERING DECK SECURED"
+
+	if total_systems > 0 and repaired_systems == total_systems:
+		status_label.text += "  |  DECK SECURED"
+		if inventory.has("Repair Toolkit"):
+			_show_mission_complete()

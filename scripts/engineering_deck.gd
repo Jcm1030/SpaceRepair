@@ -4,40 +4,43 @@ extends Node3D
 # Geometry is generated once when the scene enters the tree.
 
 var _wall_material: StandardMaterial3D
+var _floor_material: StandardMaterial3D
+var _steel_material: StandardMaterial3D
+var _panel_material: StandardMaterial3D
+var _panel_light_material: StandardMaterial3D
 var _floor_trim_material: StandardMaterial3D
 var _dark_material: StandardMaterial3D
 var _screen_material: StandardMaterial3D
 var _cyan_material: StandardMaterial3D
+var _green_material: StandardMaterial3D
 var _amber_material: StandardMaterial3D
+var _hazard_material: StandardMaterial3D
 
 func _ready() -> void:
 	_create_materials()
 	_build_room()
 	_build_floor_details()
+	_build_wall_panels()
 	_build_ceiling_lighting()
 	_build_repair_stations()
 	_build_tool_cabinet()
+	_build_engineering_terminal()
 
 
 func _create_materials() -> void:
-	_wall_material = _make_material(Color(0.105, 0.15, 0.21), 0.55, 0.35)
-	_floor_trim_material = _make_material(Color(0.12, 0.22, 0.29), 0.65, 0.25)
-	_dark_material = _make_material(Color(0.025, 0.04, 0.06), 0.35, 0.5)
-	_screen_material = _make_material(Color(0.015, 0.075, 0.105), 0.2, 0.15, Color(0.0, 0.38, 0.55), 0.8)
-	_cyan_material = _make_material(Color(0.05, 0.55, 0.72), 0.25, 0.2, Color(0.05, 0.65, 0.95), 1.8)
-	_amber_material = _make_material(Color(0.75, 0.34, 0.08), 0.35, 0.25, Color(1.0, 0.32, 0.04), 1.3)
-
-
-func _make_material(color: Color, metallic: float, roughness: float, emission_color: Color = Color.BLACK, emission_energy: float = 0.0) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.metallic = metallic
-	material.roughness = roughness
-	if emission_energy > 0.0:
-		material.emission_enabled = true
-		material.emission = emission_color
-		material.emission_energy_multiplier = emission_energy
-	return material
+	var materials := SciFiMaterialLibrary.create_set()
+	_wall_material = materials["hull"]
+	_floor_material = materials["floor"]
+	_steel_material = materials["steel"]
+	_panel_material = materials["panel"]
+	_panel_light_material = materials["panel_light"]
+	_floor_trim_material = materials["floor_trim"]
+	_dark_material = materials["dark"]
+	_screen_material = materials["screen"]
+	_cyan_material = materials["cyan"]
+	_green_material = materials["green"]
+	_amber_material = materials["amber"]
+	_hazard_material = materials["hazard"]
 
 
 func _add_box(parent: Node3D, node_name: String, box_size: Vector3, box_position: Vector3, material: Material, with_collision: bool = false, rotation_y: float = 0.0) -> Node3D:
@@ -109,10 +112,35 @@ func _build_floor_details() -> void:
 		var z_position := 3.8 - float(index) * 1.05
 		_add_box(self, "FloorPanel_%02d" % index, Vector3(0.72, 0.018, 0.035), Vector3(0.0, 0.035, z_position), _amber_material)
 
+	# Subtle floor plating and maintenance access panels.
+	for index in range(6):
+		var z_position := 4.25 - float(index) * 1.65
+		_add_box(self, "FloorServicePlate_%02d" % index, Vector3(0.58, 0.012, 0.72), Vector3(-3.15, 0.012, z_position), _panel_material)
+		_add_box(self, "FloorServicePlateR_%02d" % index, Vector3(0.58, 0.012, 0.72), Vector3(3.15, 0.012, z_position), _panel_material)
+
 	# Service-bay floor borders.
 	_add_box(self, "PortBayBorder", Vector3(0.07, 0.025, 3.4), Vector3(-7.25, 0.025, -2.45), _amber_material)
 	_add_box(self, "StarboardBayBorder", Vector3(0.07, 0.025, 3.4), Vector3(7.25, 0.025, -2.45), _amber_material)
 	_add_box(self, "EngineBayBorder", Vector3(5.2, 0.025, 0.07), Vector3(0.0, 0.025, -3.25), _amber_material)
+
+
+func _build_wall_panels() -> void:
+	# Recessed-looking armor plates, seams and service indicators.
+	for index in range(5):
+		var z_position := -4.65 + float(index) * 2.3
+		_add_box(self, "PortWallPanel_%02d" % index, Vector3(0.045, 1.65, 1.72), Vector3(-8.735, 2.05, z_position), _panel_material)
+		_add_box(self, "StarboardWallPanel_%02d" % index, Vector3(0.045, 1.65, 1.72), Vector3(8.735, 2.05, z_position), _panel_material)
+		_add_box(self, "PortPanelSeam_%02d" % index, Vector3(0.055, 0.035, 1.55), Vector3(-8.70, 1.18, z_position), _steel_material)
+		_add_box(self, "StarboardPanelSeam_%02d" % index, Vector3(0.055, 0.035, 1.55), Vector3(8.70, 1.18, z_position), _steel_material)
+
+	# Rear bulkhead receives a central equipment panel and status bars.
+	_add_box(self, "RearBulkheadPanel", Vector3(5.2, 1.8, 0.045), Vector3(0.0, 2.0, -5.735), _panel_material)
+	_add_box(self, "RearPanelTopTrim", Vector3(5.35, 0.055, 0.06), Vector3(0.0, 2.96, -5.69), _steel_material)
+	_add_box(self, "RearPanelStatus", Vector3(1.4, 0.045, 0.06), Vector3(0.0, 1.12, -5.69), _green_material)
+
+	# Amber safety plates flank the airlock.
+	_add_box(self, "AirlockHazardLeft", Vector3(0.055, 0.42, 0.035), Vector3(-1.62, 2.55, 5.42), _hazard_material)
+	_add_box(self, "AirlockHazardRight", Vector3(0.055, 0.42, 0.035), Vector3(1.62, 2.55, 5.42), _hazard_material)
 
 
 func _build_ceiling_lighting() -> void:
@@ -141,14 +169,19 @@ func _create_station(station_name: String, station_text: String, station_positio
 
 	var console_body := _add_box(station, "ConsoleBase", Vector3(1.75, 1.15, 0.82), Vector3(0.0, 0.58, 0.0), _wall_material, true)
 	console_body.add_to_group("interactable")
+	console_body.add_to_group("repair_station")
 	console_body.set_meta("interaction_title", station_text.replace("\\n", " "))
-	console_body.set_meta("interaction_description", "Inspect this damaged ship system.")
+	console_body.set_meta("interaction_description", "Repair this damaged ship system.")
 	console_body.set_meta("interaction_kind", "station")
+	console_body.set_meta("repair_progress", 0)
+	console_body.set_meta("repair_step", 25)
 	_add_box(station, "ConsoleFoot", Vector3(1.9, 0.12, 0.9), Vector3(0.0, 0.08, 0.0), _dark_material)
+	_add_box(station, "ConsoleArmor", Vector3(1.82, 0.12, 0.86), Vector3(0.0, 0.19, 0.0), _steel_material)
 	_add_box(station, "ConsoleScreen", Vector3(1.38, 0.72, 0.075), Vector3(0.0, 1.42, 0.405), _screen_material)
 	_add_box(station, "ConsoleAccent", Vector3(1.42, 0.055, 0.09), Vector3(0.0, 1.82, 0.405), accent_material)
 	_add_box(station, "StatusLightLeft", Vector3(0.12, 0.09, 0.07), Vector3(-0.58, 1.12, 0.455), accent_material)
-	_add_box(station, "StatusLightRight", Vector3(0.12, 0.09, 0.07), Vector3(0.58, 1.12, 0.455), _cyan_material)
+	_add_box(station, "StatusLightRight", Vector3(0.12, 0.09, 0.07), Vector3(0.58, 1.12, 0.455), _green_material)
+	_add_box(station, "ScreenBezel", Vector3(1.5, 0.82, 0.055), Vector3(0.0, 1.42, 0.365), _steel_material)
 
 	var label := Label3D.new()
 	label.name = "StationLabel"
@@ -172,7 +205,7 @@ func _create_station(station_name: String, station_text: String, station_positio
 
 func _build_repair_stations() -> void:
 	# Stations face inward toward the central walkway.
-	_create_station("ElectricalStation", "ELECTRICAL\nSYSTEM", Vector3(-7.75, 0.0, -2.25), PI / 2.0, Color(0.25, 0.8, 1.0), _cyan_material)
+	_create_station("ElectricalStation", "ELECTRICAL\\nSYSTEM", Vector3(-7.75, 0.0, -2.25), PI / 2.0, Color(0.25, 0.8, 1.0), _cyan_material)
 	_create_station("LifeSupportStation", "LIFE SUPPORT", Vector3(7.75, 0.0, -2.25), -PI / 2.0, Color(0.35, 1.0, 0.72), _cyan_material)
 	_create_station("EngineStation", "ENGINE CONTROL", Vector3(0.0, 0.0, -4.75), 0.0, Color(1.0, 0.58, 0.2), _amber_material)
 
@@ -189,7 +222,8 @@ func _build_tool_cabinet() -> void:
 	cabinet_body.set_meta("interaction_title", "TOOL CABINET")
 	cabinet_body.set_meta("interaction_description", "Collect a basic repair toolkit.")
 	cabinet_body.set_meta("interaction_kind", "tool")
-	_add_box(cabinet, "CabinetDoor", Vector3(1.12, 1.48, 0.06), Vector3(0.0, 0.9, 0.345), _dark_material)
+	_add_box(cabinet, "CabinetDoor", Vector3(1.12, 1.48, 0.06), Vector3(0.0, 0.9, 0.345), _panel_material)
+	_add_box(cabinet, "CabinetEdge", Vector3(1.2, 1.56, 0.035), Vector3(0.0, 0.9, 0.31), _steel_material)
 	_add_box(cabinet, "CabinetStatusStrip", Vector3(0.82, 0.055, 0.07), Vector3(0.0, 1.52, 0.39), _cyan_material)
 	_add_box(cabinet, "CabinetHandle", Vector3(0.07, 0.3, 0.07), Vector3(0.43, 0.9, 0.4), _amber_material)
 
@@ -202,3 +236,34 @@ func _build_tool_cabinet() -> void:
 	label.outline_size = 5
 	label.pixel_size = 0.004
 	cabinet.add_child(label)
+
+
+
+func _build_engineering_terminal() -> void:
+	var terminal := Node3D.new()
+	terminal.name = "EngineeringDataTerminal"
+	terminal.position = Vector3(4.3, 0.0, 3.75)
+	terminal.rotation.y = PI
+	add_child(terminal)
+
+	var terminal_body := _add_box(terminal, "TerminalBase", Vector3(1.55, 1.05, 0.72), Vector3(0.0, 0.53, 0.0), _wall_material, true)
+	terminal_body.add_to_group("interactable")
+	terminal_body.set_meta("interaction_title", "ENGINEERING DATA TERMINAL")
+	terminal_body.set_meta("interaction_description", "Access the last recorded engineering report.")
+	terminal_body.set_meta("interaction_kind", "terminal")
+
+	_add_box(terminal, "TerminalFoot", Vector3(1.7, 0.12, 0.82), Vector3(0.0, 0.08, 0.0), _dark_material)
+	_add_box(terminal, "TerminalArmor", Vector3(1.62, 0.09, 0.76), Vector3(0.0, 0.17, 0.0), _steel_material)
+	_add_box(terminal, "TerminalScreen", Vector3(1.28, 0.66, 0.07), Vector3(0.0, 1.28, 0.36), _screen_material)
+	_add_box(terminal, "TerminalHeaderLight", Vector3(1.3, 0.045, 0.08), Vector3(0.0, 1.66, 0.36), _cyan_material)
+	_add_box(terminal, "TerminalWarningLight", Vector3(0.1, 0.08, 0.07), Vector3(0.52, 0.98, 0.4), _amber_material)
+
+	var label := Label3D.new()
+	label.name = "TerminalLabel"
+	label.text = "DATA ARCHIVE"
+	label.position = Vector3(0.0, 1.92, 0.0)
+	label.font_size = 34
+	label.modulate = Color("#36D6F2")
+	label.outline_size = 5
+	label.pixel_size = 0.004
+	terminal.add_child(label)

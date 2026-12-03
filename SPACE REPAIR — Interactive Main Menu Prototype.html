@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SPACE REPAIR — Interactive Main Menu Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & INDUSTRIAL HARDWARE PALETTE
+       ========================================================================== */
+    :root {
+      --bg-void: #040910;
+      --navy-deep: #08131F;
+      --industrial-blue: #142536;
+      --industrial-blue-bright: #1A3046;
+      --industrial-blue-dark: #0E1B29;
+      --metallic-gray: #647482;
+      --metallic-muted: #9AA8B5;
+      --cold-white: #E8F0F5;
+      --electric-cyan: #36D6F2;
+      --warning-amber: #FFB547;
+      --emergency-red: #E84B4B;
+      --system-green: #57D69A;
+
+      --font-display: 'Chakra Petch', sans-serif;
+      --font-ui: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      --chamfer-sm: 8px;
+      --chamfer-md: 12px;
+      --transition-fast: 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      --transition-menu: 250ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-void);
+      color: var(--cold-white);
+      font-family: var(--font-ui);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       2. RESPONSIVE 16:9 VIEWPORT STAGE (PRESERVES EXACT ANDROID LANDSCAPE RATIO)
+       ========================================================================== */
+    .viewport-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 50%, #0a1624 0%, #03070c 100%);
+    }
+
+    .game-frame {
+      position: relative;
+      /* Strict 16:9 aspect ratio with automatic letterboxing on non-16:9 screens */
+      width: min(100vw, calc(100vh * (16 / 9)));
+      height: min(100vh, calc(100vw * (9 / 16)));
+      aspect-ratio: 16 / 9;
+      background-color: var(--navy-deep);
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px rgba(100, 116, 130, 0.28),
+        0 24px 64px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Subtle non-intrusive frame metadata outside/corner of 16:9 viewport */
+    .frame-badge {
+      position: fixed;
+      top: 10px;
+      right: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: rgba(100, 116, 130, 0.65);
+      pointer-events: none;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .frame-badge-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--electric-cyan);
+      opacity: 0.7;
+    }
+
+    @media (max-aspect-ratio: 16/9) and (min-aspect-ratio: 15/9) {
+      .frame-badge { display: none; }
+    }
+
+    /* ==========================================================================
+       3. LIVE DIEGETIC 3D-STYLE ENGINEERING DECK CANVAS
+       ========================================================================== */
+    #engineering-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Subtle dark navy vignette on the left safe-area to ensure > 7:1 contrast */
+    .safe-area-gradient {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        linear-gradient(
+          90deg,
+          rgba(8, 19, 31, 0.84) 0%,
+          rgba(8, 19, 31, 0.52) 28%,
+          rgba(8, 19, 31, 0.12) 48%,
+          rgba(8, 19, 31, 0.0) 72%,
+          rgba(8, 19, 31, 0.35) 100%
+        ),
+        linear-gradient(
+          180deg,
+          rgba(8, 19, 31, 0.42) 0%,
+          rgba(8, 19, 31, 0.0) 18%,
+          rgba(8, 19, 31, 0.0) 84%,
+          rgba(8, 19, 31, 0.62) 100%
+        );
+      transition: opacity 0.4s ease;
+    }
+
+    /* ==========================================================================
+       4. HUD SAFE-AREA CONTAINER (ANDROID DISPLAY CUTOUT COMPLIANT)
+       ========================================================================== */
+    .hud-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      padding: clamp(16px, 3.6%, 36px) clamp(20px, 4.2%, 48px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    /* Left-weighted column (Constrained to ~30% of viewport width) */
+    .left-column {
+      width: clamp(240px, 31%, 390px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      pointer-events: auto;
+      transition: opacity var(--transition-menu), transform var(--transition-menu);
+    }
+
+    .left-column.dimmed {
+      opacity: 0;
+      transform: translateX(-14px);
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       5. BRAND LOGO LOCKUP & WORDMARK (STENCIL BREAK + HEX EMBLEM)
+       ========================================================================== */
+    .logo-lockup {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(4px, 0.75%, 8px);
+      padding-top: clamp(2px, 0.5%, 6px);
+    }
+
+    .logo-header-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.3vw, 16px);
+    }
+
+    .brand-emblem {
+      width: clamp(36px, 3.8vw, 52px);
+      height: clamp(36px, 3.8vw, 52px);
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+    }
+
+    /* Amber contact point micro-pulse & spark arc */
+    @keyframes amberContactPulse {
+      0%, 100% { opacity: 0.72; }
+      45% { opacity: 1; }
+      50% { opacity: 0.35; }
+      55% { opacity: 1; }
+    }
+
+    @keyframes microArcFlash {
+      0%, 88%, 94%, 100% { opacity: 0; }
+      90%, 92% { opacity: 0.95; }
+    }
+
+    .emblem-amber-node {
+      animation: amberContactPulse 3.4s infinite ease-in-out;
+    }
+
+    .emblem-arc-spark {
+      animation: microArcFlash 4.8s infinite;
+    }
+
+    .wordmark-wrapper {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .wordmark-svg {
+      width: clamp(185px, 21vw, 290px);
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .sub-descriptor {
+      font-family: var(--font-mono);
+      font-size: clamp(8.5px, 0.88vw, 11.5px);
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      color: var(--metallic-muted);
+      text-transform: uppercase;
+      margin-top: clamp(3px, 0.45vw, 6px);
+      padding-left: calc(clamp(36px, 3.8vw, 52px) + clamp(10px, 1.3vw, 16px));
+      white-space: nowrap;
+      opacity: 0.9;
+    }
+
+    /* ==========================================================================
+       6. TACTILE PHYSICAL INDUSTRIAL SWITCH BUTTONS
+       ========================================================================== */
+    .command-stack {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(9px, 1.35vh, 14px);
+      width: clamp(210px, 84%, 296px);
+      margin-bottom: clamp(18px, 4.2vh, 44px);
+    }
+
+    .tactile-btn {
+      position: relative;
+      height: clamp(44px, 6.8vh, 60px);
+      width: 100%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: 0 clamp(14px, 1.6vw, 20px);
+      color: var(--cold-white);
+      font-family: var(--font-ui);
+      font-size: clamp(13px, 1.35vw, 17px);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: left;
+      outline: none;
+      transition: transform 90ms ease-out;
+    }
+
+    /* Layered SVG housing for true 45-deg chamfered 1.5px border + fill + left accent bar */
+    .btn-housing-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .btn-fill {
+      transition: fill var(--transition-fast);
+    }
+
+    .btn-border {
+      transition: stroke var(--transition-fast);
+    }
+
+    .btn-accent-bar {
+      transition: fill var(--transition-fast), opacity var(--transition-fast);
+    }
+
+    .btn-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding-left: 8px;
+    }
+
+    .btn-left-group {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.2vw, 14px);
+    }
+
+    .btn-icon {
+      width: clamp(18px, 1.8vw, 22px);
+      height: clamp(18px, 1.8vw, 22px);
+      flex-shrink: 0;
+      transition: transform var(--transition-fast), color var(--transition-fast);
+    }
+
+    .btn-code {
+      font-family: var(--font-mono);
+      font-size: clamp(9px, 0.78vw, 10px);
+      color: var(--metallic-gray);
+      letter-spacing: 0.08em;
+      opacity: 0.8;
+      transition: color var(--transition-fast);
+    }
+
+    /* --- PLAY BUTTON STATES --- */
+    .btn-play .btn-fill {
+      fill: rgba(26, 48, 70, 0.88);
+    }
+    .btn-play .btn-border {
+      stroke: var(--metallic-gray);
+    }
+    .btn-play .btn-accent-bar {
+      fill: var(--electric-cyan);
+    }
+    .btn-play .btn-icon {
+      color: var(--electric-cyan);
+    }
+
+    .btn-play:hover .btn-fill,
+    .btn-play:focus-visible .btn-fill {
+      fill: rgba(54, 214, 242, 0.16);
+    }
+    .btn-play:hover .btn-border,
+    .btn-play:focus-visible .btn-border {
+      stroke: var(--electric-cyan);
+    }
+    .btn-play:hover .btn-icon {
+      transform: translateX(2px);
+    }
+    .btn-play:hover .btn-code {
+      color: var(--electric-cyan);
+    }
+
+    .btn-play:active,
+    .btn-play.is-pressed {
+      transform: translate(1px, 2px) scale(0.992);
+    }
+    .btn-play:active .btn-fill,
+    .btn-play.is-pressed .btn-fill {
+      fill: rgba(54, 214, 242, 0.24);
+    }
+
+    /* --- SETTINGS BUTTON STATES --- */
+    .btn-settings .btn-fill {
+      fill: rgba(20, 37, 54, 0.82);
+    }
+    .btn-settings .btn-border {
+      stroke: var(--metallic-gray);
+    }
+    .btn-settings .btn-accent-bar {
+      fill: var(--metallic-gray);
+    }
+    .btn-settings .btn-icon {
+      color: var(--cold-white);
+    }
+
+    .btn-settings:hover .btn-fill,
+    .btn-settings:focus-visible .btn-fill {
+      fill: rgba(26, 48, 70, 0.92);
+    }
+    .btn-settings:hover .btn-border,
+    .btn-settings:focus-visible .btn-border {
+      stroke: var(--cold-white);
+    }
+    .btn-settings:hover .btn-accent-bar,
+    .btn-settings:focus-visible .btn-accent-bar {
+      fill: var(--electric-cyan);
+    }
+    .btn-settings:hover .btn-icon {
+      color: var(--electric-cyan);
+      transform: rotate(30deg);
+    }
+
+    .btn-settings:active,
+    .btn-settings.is-pressed {
+      transform: translate(1px, 2px) scale(0.992);
+    }
+
+    /* --- EXIT BUTTON STATES --- */
+    .btn-exit {
+      color: var(--metallic-muted);
+    }
+    .btn-exit .btn-fill {
+      fill: rgba(14, 27, 41, 0.76);
+    }
+    .btn-exit .btn-border {
+      stroke: rgba(100, 116, 130, 0.78);
+    }
+    .btn-exit .btn-accent-bar {
+      fill: rgba(100, 116, 130, 0.65);
+    }
+    .btn-exit .btn-icon {
+      color: var(--metallic-muted);
+    }
+
+    .btn-exit:hover,
+    .btn-exit:focus-visible {
+      color: var(--cold-white);
+    }
+    .btn-exit:hover .btn-fill,
+    .btn-exit:focus-visible .btn-fill {
+      fill: rgba(232, 75, 75, 0.14);
+    }
+    .btn-exit:hover .btn-border,
+    .btn-exit:focus-visible .btn-border {
+      stroke: var(--emergency-red);
+    }
+    .btn-exit:hover .btn-accent-bar,
+    .btn-exit:focus-visible .btn-accent-bar {
+      fill: var(--emergency-red);
+    }
+    .btn-exit:hover .btn-icon {
+      color: var(--emergency-red);
+    }
+    .btn-exit:hover .btn-code {
+      color: var(--emergency-red);
+    }
+
+    .btn-exit:active,
+    .btn-exit.is-pressed {
+      transform: translate(1px, 2px) scale(0.992);
+    }
+    .btn-exit:active .btn-fill,
+    .btn-exit.is-pressed .btn-fill {
+      fill: rgba(232, 75, 75, 0.24);
+    }
+
+    /* ==========================================================================
+       7. BOTTOM-RIGHT SUBTLE SHIP TELEMETRY STRIP
+       ========================================================================== */
+    .telemetry-strip {
+      position: absolute;
+      right: clamp(20px, 4.2%, 48px);
+      bottom: clamp(16px, 3.4%, 34px);
+      z-index: 10;
+      font-family: var(--font-mono);
+      font-size: clamp(9.5px, 0.92vw, 12px);
+      letter-spacing: 0.09em;
+      color: var(--metallic-gray);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+      text-shadow: 0 1px 4px rgba(4, 9, 16, 0.95);
+      transition: opacity var(--transition-menu);
+    }
+
+    .telemetry-strip.dimmed {
+      opacity: 0.25;
+    }
+
+    .telemetry-amber {
+      color: var(--warning-amber);
+      font-weight: 500;
+    }
+
+    .telemetry-divider {
+      color: rgba(100, 116, 130, 0.55);
+    }
+
+    @keyframes statusBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .telemetry-led {
+      width: 6px;
+      height: 6px;
+      background-color: var(--warning-amber);
+      box-shadow: 0 0 6px rgba(255, 181, 71, 0.6);
+      animation: statusBlink 2.4s infinite ease-in-out;
+    }
+
+    /* ==========================================================================
+       8. INTERACTIVE DIEGETIC OVERLAYS (SETTINGS DRAWER, DEPLOYMENT, EXIT CONFIRM)
+       ========================================================================== */
+    .terminal-panel {
+      position: absolute;
+      z-index: 25;
+      background: rgba(14, 27, 41, 0.93);
+      border: 1.5px solid var(--metallic-gray);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(232, 240, 245, 0.08);
+      clip-path: polygon(
+        0 0,
+        calc(100% - 14px) 0,
+        100% 14px,
+        100% 100%,
+        14px 100%,
+        0 calc(100% - 14px)
+      );
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .terminal-panel.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* Settings Ruggedized Maintenance Drawer */
+    .settings-drawer {
+      left: clamp(20px, 4.2%, 48px);
+      bottom: clamp(18px, 3.8%, 38px);
+      width: clamp(300px, 37%, 450px);
+      padding: clamp(14px, 1.8vw, 22px);
+      border-left: 4px solid var(--electric-cyan);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(100, 116, 130, 0.35);
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: clamp(13px, 1.25vw, 16px);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--cold-white);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--electric-cyan);
+      letter-spacing: 0.08em;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(100, 116, 130, 0.16);
+      gap: 12px;
+    }
+
+    .setting-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .setting-label-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .setting-name {
+      font-size: clamp(11px, 1vw, 13px);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--cold-white);
+      text-transform: uppercase;
+    }
+
+    .setting-sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--metallic-gray);
+    }
+
+    /* Hardware Stepper / Toggle Controls */
+    .hw-control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hw-step-btn {
+      background: var(--industrial-blue);
+      border: 1px solid var(--metallic-gray);
+      color: var(--cold-white);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      cursor: pointer;
+      transition: all 120ms ease;
+    }
+
+    .hw-step-btn:hover {
+      border-color: var(--electric-cyan);
+      color: var(--electric-cyan);
+    }
+
+    .hw-step-btn.active {
+      background: rgba(54, 214, 242, 0.2);
+      border-color: var(--electric-cyan);
+      color: var(--electric-cyan);
+    }
+
+    .hw-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hw-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: clamp(86px, 9vw, 120px);
+      height: 4px;
+      background: #08131F;
+      border: 1px solid var(--metallic-gray);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .hw-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 16px;
+      background: var(--electric-cyan);
+      border: 1px solid var(--cold-white);
+      cursor: pointer;
+    }
+
+    .hw-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--electric-cyan);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .panel-footer {
+      margin-top: 14px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .mini-action-btn {
+      background: var(--industrial-blue-bright);
+      border: 1px solid var(--metallic-gray);
+      color: var(--cold-white);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      padding: 7px 16px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 120ms ease;
+    }
+
+    .mini-action-btn:hover {
+      border-color: var(--electric-cyan);
+      background: rgba(54, 214, 242, 0.18);
+      color: var(--electric-cyan);
+    }
+
+    .mini-action-btn.danger:hover {
+      border-color: var(--emergency-red);
+      background: rgba(232, 75, 75, 0.22);
+      color: var(--emergency-red);
+    }
+
+    /* Exit Confirmation Terminal Dialog */
+    .exit-dialog {
+      left: clamp(20px, 4.2%, 48px);
+      bottom: clamp(18px, 3.8%, 38px);
+      width: clamp(290px, 34%, 410px);
+      padding: clamp(16px, 2vw, 24px);
+      border-left: 4px solid var(--emergency-red);
+    }
+
+    .exit-body {
+      font-family: var(--font-mono);
+      font-size: clamp(11px, 1vw, 12.5px);
+      line-height: 1.55;
+      color: var(--metallic-muted);
+      margin-bottom: 16px;
+    }
+
+    .exit-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    /* EVA Deployment Transition Overlay (PLAY pressed) */
+    .deploy-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: clamp(28px, 6%, 56px);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 350ms ease;
+    }
+
+    .deploy-overlay.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .deploy-readout-box {
+      background: rgba(8, 19, 31, 0.86);
+      border: 1px solid rgba(54, 214, 242, 0.45);
+      border-left: 3px solid var(--electric-cyan);
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+    }
+
+    .deploy-status-text {
+      font-family: var(--font-mono);
+      font-size: clamp(11px, 1.05vw, 13px);
+      letter-spacing: 0.12em;
+      color: var(--electric-cyan);
+    }
+
+    .deploy-progress-bar {
+      width: clamp(90px, 11vw, 150px);
+      height: 4px;
+      background: rgba(100, 116, 130, 0.25);
+      overflow: hidden;
+    }
+
+    .deploy-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--electric-cyan);
+      transition: width 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .deploy-overlay.is-active .deploy-progress-fill {
+      width: 100%;
+    }
+
+    /* Session Terminated Standby Screen */
+    .terminated-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: #04080E;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 300ms ease;
+    }
+
+    .terminated-screen.is-active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .terminated-code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      color: var(--emergency-red);
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport-wrapper">
+    <!-- Subtle viewport aspect ratio indicator outside/top-right -->
+    <div class="frame-badge" aria-hidden="true">
+      <span class="frame-badge-dot"></span>
+      <span>16:9 ANDROID LANDSCAPE // GODOT 4.7 MOBILE TARGET</span>
+    </div>
+
+    <!-- Main 16:9 Game Container -->
+    <main class="game-frame" id="game-frame" aria-label="SPACE REPAIR Main Menu">
+      <!-- Live 3D-Perspective Dormant Engineering Deck Canvas -->
+      <canvas id="engineering-canvas"></canvas>
+
+      <!-- Atmospheric Left Safe-Area Contrast Vignette -->
+      <div class="safe-area-gradient" id="safe-area-gradient"></div>
+
+      <!-- HUD Safe-Area Layer -->
+      <div class="hud-layer">
+        <!-- Left Third: Logo Lockup & Tactile Command Stack -->
+        <section class="left-column" id="left-column" aria-label="Primary Navigation">
+          <!-- Upper-Left Brand Lockup -->
+          <header class="logo-lockup">
+            <div class="logo-header-row">
+              <!-- Chamfered Hexagonal EVA Torque Socket Emblem -->
+              <svg class="brand-emblem" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <linearGradient id="hexMetalGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#8A9BA8" />
+                    <stop offset="45%" stop-color="#647482" />
+                    <stop offset="100%" stop-color="#36434F" />
+                  </linearGradient>
+                  <linearGradient id="hexInnerGrad" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#0E1B29" />
+                    <stop offset="100%" stop-color="#08131F" />
+                  </linearGradient>
+                </defs>
+                <!-- Outer Chamfered Hexagon Housing -->
+                <polygon
+                  points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5"
+                  fill="url(#hexInnerGrad)"
+                  stroke="url(#hexMetalGrad)"
+                  stroke-width="3.2"
+                />
+                <!-- Inner Machined Bevel Ring -->
+                <polygon
+                  points="32,9 51.8,20.5 51.8,43.5 32,55 12.2,43.5 12.2,20.5"
+                  stroke="#647482"
+                  stroke-opacity="0.45"
+                  stroke-width="1"
+                />
+                <!-- Corner Socket Fastener Notches -->
+                <line x1="32" y1="4" x2="32" y2="9" stroke="#E8F0F5" stroke-opacity="0.5" stroke-width="1.5" />
+                <line x1="32" y1="55" x2="32" y2="60" stroke="#647482" stroke-opacity="0.6" stroke-width="1.5" />
+
+                <!-- Left Electric Cyan Circuit Trace stopping at Micro-Gap -->
+                <path
+                  d="M 10 32 L 21 32 L 24.5 28.5 L 28.5 28.5"
+                  stroke="#36D6F2"
+                  stroke-width="2.6"
+                  stroke-linecap="square"
+                  stroke-linejoin="miter"
+                />
+                <circle cx="28.5" cy="28.5" r="2" fill="#36D6F2" />
+
+                <!-- Right Warning Amber Severed Contact Point -->
+                <path
+                  class="emblem-amber-node"
+                  d="M 54 32 L 43 32 L 39.5 35.5 L 35.5 35.5"
+                  stroke="#FFB547"
+                  stroke-width="2.6"
+                  stroke-linecap="square"
+                  stroke-linejoin="miter"
+                />
+                <rect class="emblem-amber-node" x="33.5" y="33.5" width="4" height="4" fill="#FFB547" />
+
+                <!-- Subtle Micro-Arc Bridging the Severed Gap -->
+                <line
+                  class="emblem-arc-spark"
+                  x1="29.5"
+                  y1="29.5"
+                  x2="34.5"
+                  y2="34.5"
+                  stroke="#E8F0F5"
+                  stroke-width="1.2"
+                  stroke-dasharray="1.5 1.5"
+                />
+              </svg>
+
+              <!-- Wide Squared Industrial Wordmark with 45° Stencil Breaks on 'A' and 'R' -->
+              <div class="wordmark-wrapper">
+                <svg class="wordmark-svg" viewBox="0 0 430 68" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SPACE REPAIR">
+                  <defs>
+                    <!-- Machined 1px Top Edge Highlight Gradient -->
+                    <linearGradient id="metalTextFace" x1="0" y1="0" x2="0" y2="68" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#FFFFFF" />
+                      <stop offset="14%" stop-color="#E8F0F5" />
+                      <stop offset="85%" stop-color="#CFDCE5" />
+                      <stop offset="100%" stop-color="#9FB0BE" />
+                    </linearGradient>
+
+                    <!-- Precision 45-degree Stencil Mask cutting through A's crossbar & R's leg -->
+                    <mask id="stencilCutMask">
+                      <rect x="0" y="0" width="430" height="68" fill="white" />
+                      <!-- 45-degree stencil cut on 'A' in SPACE (x ~ 92, y ~ 20) -->
+                      <polygon points="84,26 88,26 104,10 100,10" fill="black" />
+                      <!-- 45-degree stencil cut on 'R' in REPAIR (x ~ 18, y ~ 53) -->
+                      <polygon points="15,64 19,64 33,50 29,50" fill="black" />
+                      <!-- 45-degree stencil cut on 'A' in REPAIR (x ~ 183, y ~ 54) -->
+                      <polygon points="175,60 179,60 195,44 191,44" fill="black" />
+                    </mask>
+                  </defs>
+
+                  <g mask="url(#stencilCutMask)">
+                    <!-- Top line: SPACE -->
+                    <text
+                      x="0"
+                      y="29"
+                      fill="url(#metalTextFace)"
+                      font-family="'Chakra Petch', sans-serif"
+                      font-weight="700"
+                      font-size="35"
+                      letter-spacing="4.2"
+                    >SPACE</text>
+
+                    <!-- Bottom line: REPAIR -->
+                    <text
+                      x="0"
+                      y="63"
+                      fill="url(#metalTextFace)"
+                      font-family="'Chakra Petch', sans-serif"
+                      font-weight="700"
+                      font-size="35"
+                      letter-spacing="4.2"
+                    >REPAIR</text>
+                  </g>
+
+                  <!-- Subtle Machined Specular Edge Tick -->
+                  <line x1="0" y1="3" x2="152" y2="3" stroke="#E8F0F5" stroke-opacity="0.28" stroke-width="1" />
+                </svg>
+              </div>
+            </div>
+
+            <div class="sub-descriptor">VESSEL DIAGNOSTICS // EVA MAINTENANCE</div>
+          </header>
+
+          <!-- Vertical Command Stack: PLAY, SETTINGS, EXIT -->
+          <nav class="command-stack" aria-label="Main Menu Commands">
+            <!-- 1. PLAY (Primary Action) -->
+            <button type="button" class="tactile-btn btn-play" id="btn-play">
+              <svg class="btn-housing-svg" viewBox="0 0 280 58" preserveAspectRatio="none" aria-hidden="true">
+                <!-- 8px 45-deg chamfered top-right (272,0 -> 280,8) & bottom-left (0,50 -> 8,58) -->
+                <polygon
+                  class="btn-fill"
+                  points="1,1 271,1 279,9 279,57 9,57 1,49"
+                />
+                <!-- 4px Left Vertical Indicator Bar -->
+                <polygon
+                  class="btn-accent-bar"
+                  points="1,1 5,1 5,53 1,49"
+                />
+                <!-- 1.5px Crisp Chamfered Border -->
+                <polygon
+                  class="btn-border"
+                  points="1,1 271,1 279,9 279,57 9,57 1,49"
+                  fill="none"
+                  stroke-width="1.5"
+                />
+              </svg>
+              <span class="btn-content">
+                <span class="btn-left-group">
+                  <!-- 24x24 Monoline 1.75px Airlock Deploy Chevron Icon -->
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter">
+                    <polyline points="8 5 15 12 8 19" />
+                    <line x1="18" y1="5" x2="18" y2="19" />
+                  </svg>
+                  <span>PLAY</span>
+                </span>
+                <span class="btn-code">01 // EVA</span>
+              </span>
+            </button>
+
+            <!-- 2. SETTINGS (Secondary Action) -->
+            <button type="button" class="tactile-btn btn-settings" id="btn-settings">
+              <svg class="btn-housing-svg" viewBox="0 0 280 58" preserveAspectRatio="none" aria-hidden="true">
+                <polygon
+                  class="btn-fill"
+                  points="1,1 271,1 279,9 279,57 9,57 1,49"
+                />
+                <polygon
+                  class="btn-accent-bar"
+                  points="1,1 5,1 5,53 1,49"
+                />
+                <polygon
+                  class="btn-border"
+                  points="1,1 271,1 279,9 279,57 9,57 1,49"
+                  fill="none"
+                  stroke-width="1.5"
+                />
+              </svg>
+              <span class="btn-content">
+                <span class="btn-left-group">
+                  <!-- 24x24 Monoline 1.75px Precision 6-Tooth Hex Nut Icon -->
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter">
+                    <polygon points="12 3 19.8 7.5 19.8 16.5 12 21 4.2 16.5 4.2 7.5" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <span>SETTINGS</span>
+                </span>
+                <span class="btn-code">02 // SYS</span>
+              </span>
+            </button>
+
+            <!-- 3. EXIT (Tertiary / Destructive Action) -->
+            <button type="button" class="tactile-btn btn-exit" id="btn-exit">
+              <svg class="btn-housing-svg" viewBox="0 0 280 58" preserveAspectRatio="none" aria-hidden="true">
+                <polygon
+                  class="btn-fill"
+                  points="1,1 271,1 279,9 279,57 9,57 1,49"
+                />
+                <polygon
+                  class="btn-accent-bar"
+                  points="1,1 5,1 5,53 1,49"
+                />
+                <polygon
+                  class="btn-border"
+                  points="1,1 271,1 279,9 279,57 9,57 1,49"
+                  fill="none"
+                  stroke-width="1.5"
+                />
+              </svg>
+              <span class="btn-content">
+                <span class="btn-left-group">
+                  <!-- 24x24 Monoline 1.75px Broken Circuit / Power-Down Glyph -->
+                  <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter">
+                    <line x1="12" y1="3" x2="12" y2="11" />
+                    <path d="M 16.5 6.2 A 7.5 7.5 0 1 1 7.5 6.2" />
+                  </svg>
+                  <span>EXIT</span>
+                </span>
+                <span class="btn-code">03 // OFF</span>
+              </span>
+            </button>
+          </nav>
+        </section>
+
+        <!-- Bottom-Right Quiet Ship Telemetry Strip -->
+        <aside class="telemetry-strip" id="telemetry-strip" aria-label="Vessel Telemetry Status">
+          <span class="telemetry-led" aria-hidden="true"></span>
+          <span>SYS.STATUS: <strong class="telemetry-amber">CRITICAL</strong></span>
+          <span class="telemetry-divider">//</span>
+          <span>DECK-01 POWER: <strong class="telemetry-amber">12%</strong></span>
+          <span class="telemetry-divider">//</span>
+          <span>O₂: RESERVE</span>
+        </aside>
+      </div>
+
+      <!-- ======================================================================
+           INTERACTIVE OVERLAY 1: RUGGEDIZED SETTINGS DRAWER
+           ====================================================================== -->
+      <div class="terminal-panel settings-drawer" id="settings-drawer" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="panel-header">
+          <div class="panel-title" id="settings-title">
+            <span>SYSTEM CALIBRATION</span>
+          </div>
+          <span class="panel-tag">UNIT // ENG-01</span>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-group">
+            <span class="setting-name">Relay &amp; Suit Audio</span>
+            <span class="setting-sub">Tactile switch &amp; ambient bay gain</span>
+          </div>
+          <div class="hw-slider-wrap">
+            <input type="range" class="hw-range" id="opt-volume" min="0" max="100" value="75" />
+            <span class="hw-val" id="val-volume">75%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-group">
+            <span class="setting-name">EVA Look Sensitivity</span>
+            <span class="setting-sub">Touch-drag camera damping</span>
+          </div>
+          <div class="hw-slider-wrap">
+            <input type="range" class="hw-range" id="opt-sens" min="20" max="100" value="60" />
+            <span class="hw-val" id="val-sens">1.2x</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-group">
+            <span class="setting-name">Frame Rate Target</span>
+            <span class="setting-sub">Mobile thermal governor</span>
+          </div>
+          <div class="hw-control-group" id="fps-selector">
+            <button type="button" class="hw-step-btn" data-fps="30">30 FPS</button>
+            <button type="button" class="hw-step-btn active" data-fps="60">60 FPS</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-group">
+            <span class="setting-name">Hull Visor Gamma</span>
+            <span class="setting-sub">Low-light compartment boost</span>
+          </div>
+          <div class="hw-control-group" id="gamma-selector">
+            <button type="button" class="hw-step-btn active" data-gamma="1.0">STD</button>
+            <button type="button" class="hw-step-btn" data-gamma="1.15">+15%</button>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <button type="button" class="mini-action-btn" id="btn-close-settings">APPLY &amp; CLOSE</button>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           INTERACTIVE OVERLAY 2: EXIT SESSION CONFIRMATION TERMINAL
+           ====================================================================== -->
+      <div class="terminal-panel exit-dialog" id="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-title">
+        <div class="panel-header">
+          <div class="panel-title" id="exit-title" style="color: var(--emergency-red);">
+            <span>TERMINATE SESSION?</span>
+          </div>
+          <span class="panel-tag" style="color: var(--emergency-red);">AIRLOCK SEALED</span>
+        </div>
+        <p class="exit-body">
+          Disconnect maintenance terminal from DECK-01 auxiliary bus and power down local diagnostic interface?
+        </p>
+        <div class="exit-actions">
+          <button type="button" class="mini-action-btn" id="btn-exit-cancel">CANCEL</button>
+          <button type="button" class="mini-action-btn danger" id="btn-exit-confirm">CONFIRM</button>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           INTERACTIVE OVERLAY 3: EVA DEPLOYMENT CAMERA DOLLY STATUS
+           ====================================================================== -->
+      <div class="deploy-overlay" id="deploy-overlay" aria-live="polite">
+        <div class="deploy-readout-box">
+          <div>
+            <div class="deploy-status-text" id="deploy-status-text">INITIATING EVA DEPLOYMENT // DECK-01...</div>
+            <div class="deploy-progress-bar" style="margin-top: 6px;">
+              <div class="deploy-progress-fill"></div>
+            </div>
+          </div>
+          <button type="button" class="mini-action-btn" id="btn-return-menu">RETURN TO MENU</button>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           INTERACTIVE OVERLAY 4: TERMINATED STANDBY SCREEN
+           ====================================================================== -->
+      <div class="terminated-screen" id="terminated-screen">
+        <div class="terminated-code">TERMINAL DISCONNECTED // STANDBY</div>
+        <button type="button" class="mini-action-btn" id="btn-reboot-terminal">RECONNECT TERMINAL</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * SPACE REPAIR — MAIN MENU PROTOTYPE ENGINE
+     * Modules:
+     *  1. TactileAudioEngine: Web Audio API procedural mechanical relay switch clicks
+     *  2. EngineeringDeckRenderer: Multi-layered 3D perspective HTML5 Canvas scene
+     *     (Brushed titanium turbine, grated catwalk, scorched junction box with
+     *      swaying cables, dropped EVA torque wrench & hazard stripe, sealed blast
+     *      doors, pulsing amber beacon, cyan terminal spill, light shafts, sparks)
+     *  3. MenuController: State machine for PLAY dolly, SETTINGS drawer, EXIT confirm
+     * ============================================================================
+     */
+
+    /* --------------------------------------------------------------------------
+       1. TACTILE WEB AUDIO RELAY CLICK SYNTHESIZER (NO EXTERNAL ASSETS)
+       -------------------------------------------------------------------------- */
+    class TactileAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterVolume = 0.75;
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      setVolume(val0to100) {
+        this.masterVolume = Math.max(0, Math.min(1, val0to100 / 100));
+      }
+
+      /**
+       * Synthesizes a heavy physical industrial relay click + metallic housing thud
+       * @param {'primary'|'secondary'|'danger'|'toggle'} type
+       */
+      playRelayClick(type = 'primary') {
+        if (this.masterVolume <= 0.01) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const vol = this.masterVolume * 0.42;
+
+        // 1. Short high-transient metallic contact click (filtered noise burst)
+        const bufferSize = Math.floor(this.ctx.sampleRate * 0.018);
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+        }
+
+        const noiseSource = this.ctx.createBufferSource();
+        noiseSource.buffer = noiseBuffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = type === 'danger' ? 1450 : type === 'primary' ? 2200 : 1850;
+        filter.Q.value = 3.2;
+
+        const clickGain = this.ctx.createGain();
+        clickGain.gain.setValueAtTime(vol * 1.1, now);
+        clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+
+        noiseSource.connect(filter);
+        filter.connect(clickGain);
+        clickGain.connect(this.ctx.destination);
+        noiseSource.start(now);
+
+        // 2. Low mechanical solenoid body thud
+        const osc = this.ctx.createOscillator();
+        const thudGain = this.ctx.createGain();
+        osc.type = 'triangle';
+
+        const baseFreq = type === 'primary' ? 155 : type === 'danger' ? 110 : 135;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.045);
+
+        thudGain.gain.setValueAtTime(vol * 0.9, now);
+        thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+        osc.connect(thudGain);
+        thudGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+
+        // 3. Optional secondary latch micro-click 28ms later for PLAY deployment
+        if (type === 'primary') {
+          const latchOsc = this.ctx.createOscillator();
+          const latchGain = this.ctx.createGain();
+          latchOsc.type = 'sine';
+          latchOsc.frequency.setValueAtTime(680, now + 0.032);
+          latchOsc.frequency.exponentialRampToValueAtTime(240, now + 0.055);
+
+          latchGain.gain.setValueAtTime(vol * 0.35, now + 0.032);
+          latchGain.gain.exponentialRampToValueAtTime(0.001, now + 0.058);
+
+          latchOsc.connect(latchGain);
+          latchGain.connect(this.ctx.destination);
+          latchOsc.start(now + 0.032);
+          latchOsc.stop(now + 0.06);
+        }
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       2. LIVE DIEGETIC 3D-PERSPECTIVE ENGINEERING DECK SCENE
+       -------------------------------------------------------------------------- */
+    class EngineeringDeckRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d', { alpha: false });
+        this.width = 1280;
+        this.height = 720;
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // Camera & Inspection Rig State
+        this.time = 0;
+        this.dollyProgress = 0;      // 0 = Main Menu framing, 1 = Deployed inside bay
+        this.targetDolly = 0;
+        this.pointerOffsetX = 0;
+        this.pointerOffsetY = 0;
+        this.targetPointerX = 0;
+        this.targetPointerY = 0;
+        this.gammaMultiplier = 1.0;
+        this.targetFps = 60;
+        this.lastFrameTime = 0;
+
+        // Pre-generated Dust Motes
+        this.dustMotes = Array.from({ length: 34 }, () => this.createDustMote(true));
+
+        // Periodic Spark Burst Emitter (every 4-7 seconds from open junction box)
+        this.sparks = [];
+        this.nextSparkTimer = 2.2;
+
+        // Offscreen cached brushed metal texture pattern
+        this.brushedPattern = this.createBrushedMetalPattern();
+
+        this.resize();
+      }
+
+      createBrushedMetalPattern() {
+        const off = document.createElement('canvas');
+        off.width = 128;
+        off.height = 128;
+        const octx = off.getContext('2d');
+        octx.fillStyle = '#182838';
+        octx.fillRect(0, 0, 128, 128);
+
+        for (let y = 0; y < 128; y += 2) {
+          const alpha = (Math.random() * 0.08).toFixed(3);
+          octx.fillStyle = y % 4 === 0 ? `rgba(232,240,245,${alpha})` : `rgba(8,19,31,${alpha})`;
+          octx.fillRect(0, y, 128, 1);
+        }
+        return this.ctx.createPattern(off, 'repeat');
+      }
+
+      createDustMote(randomY = false) {
+        return {
+          x: 0.25 + Math.random() * 0.75,
+          y: randomY ? Math.random() : 1.02,
+          r: 0.7 + Math.random() * 1.4,
+          speedY: 0.008 + Math.random() * 0.014,
+          driftPhase: Math.random() * Math.PI * 2,
+          alpha: 0.15 + Math.random() * 0.35
+        };
+      }
+
+      resize() {
+        const rect = this.canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.width = Math.round(rect.width * this.dpr);
+        this.height = Math.round(rect.height * this.dpr);
+        this.canvas.width = this.width;
+        this.canvas.height = this.height;
+      }
+
+      setPointerParallax(normX, normY) {
+        // Subtle head/rig parallax constrained so UI alignment never breaks
+        this.targetPointerX = normX * 14;
+        this.targetPointerY = normY * 9;
+      }
+
+      spawnSparkBurst() {
+        const count = 4 + Math.floor(Math.random() * 3); // 3-5+ sparks
+        for (let i = 0; i < count; i++) {
+          const isCyan = Math.random() < 0.32;
+          this.sparks.push({
+            // Normalized coordinates anchored to the open junction box
+            x: 0.622 + (Math.random() - 0.5) * 0.012,
+            y: 0.505 + (Math.random() - 0.5) * 0.015,
+            vx: -0.05 - Math.random() * 0.14,
+            vy: -0.06 - Math.random() * 0.12,
+            life: 1.0,
+            decay: 1.3 + Math.random() * 1.2,
+            color: isCyan ? '#36D6F2' : '#FFB547',
+            size: 1.5 + Math.random() * 1.6
+          });
+        }
+      }
+
+      update(dt) {
+        this.time += dt;
+
+        // Smooth camera dolly interpolation for PLAY transition
+        this.dollyProgress += (this.targetDolly - this.dollyProgress) * Math.min(1, dt * 2.6);
+
+        // Smooth pointer parallax damping
+        this.pointerOffsetX += (this.targetPointerX - this.pointerOffsetX) * Math.min(1, dt * 4);
+        this.pointerOffsetY += (this.targetPointerY - this.pointerOffsetY) * Math.min(1, dt * 4);
+
+        // Dust motes upward thermal drift
+        for (let i = 0; i < this.dustMotes.length; i++) {
+          const m = this.dustMotes[i];
+          m.y -= m.speedY * dt;
+          m.x += Math.sin(this.time * 0.7 + m.driftPhase) * 0.004 * dt;
+          if (m.y < -0.02) {
+            this.dustMotes[i] = this.createDustMote(false);
+          }
+        }
+
+        // Periodic junction box spark bursts (4 - 7s interval)
+        this.nextSparkTimer -= dt;
+        if (this.nextSparkTimer <= 0) {
+          this.spawnSparkBurst();
+          this.nextSparkTimer = 4.0 + Math.random() * 3.0;
+        }
+
+        // Update active sparks with gravity
+        for (let i = this.sparks.length - 1; i >= 0; i--) {
+          const s = this.sparks[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.vy += 0.42 * dt; // Gravity pull toward catwalk
+          s.life -= s.decay * dt;
+          if (s.life <= 0) {
+            this.sparks.splice(i, 1);
+          }
+        }
+      }
+
+      render() {
+        const ctx = this.ctx;
+        const w = this.width;
+        const h = this.height;
+
+        ctx.save();
+
+        // 1. Deep Space Navy Base (#08131F)
+        ctx.fillStyle = '#08131F';
+        ctx.fillRect(0, 0, w, h);
+
+        // Camera rig subtle sinusoidal sway + slight low-angle cant (-1.4 deg) + PLAY dolly zoom
+        const swayX = Math.sin(this.time * 0.55) * (w * 0.0045) + this.pointerOffsetX * this.dpr;
+        const swayY = Math.cos(this.time * 0.42) * (h * 0.004) + this.pointerOffsetY * this.dpr;
+        const zoom = 1.02 + this.dollyProgress * 0.34;
+        const cantAngle = (-1.35 + Math.sin(this.time * 0.3) * 0.18) * (Math.PI / 180) * (1 - this.dollyProgress * 0.6);
+
+        // Pivot slightly toward the right two-thirds Engineering Deck focal center
+        const pivotX = w * 0.64;
+        const pivotY = h * 0.52;
+
+        ctx.translate(pivotX + swayX, pivotY + swayY);
+        ctx.rotate(cantAngle);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-pivotX, -pivotY);
+
+        // Pulsing Amber Beacon intensity (slow industrial warning pulse)
+        const beaconPulse = 0.38 + 0.62 * (0.5 + 0.5 * Math.sin(this.time * 2.3));
+
+        // 2. Distant Bulkhead Wall & Sealed Blast Doors (Right-Center Background)
+        this.drawDistantBulkheadAndDoors(ctx, w, h, beaconPulse);
+
+        // 3. Ceiling Structural Ribs & Overhead Cold White Strip Light Fixture
+        this.drawCeilingAndLightShafts(ctx, w, h);
+
+        // 4. Massive Cylindrical Brushed Titanium Auxiliary Turbine Housing (Right Two-Thirds Hero)
+        this.drawAuxiliaryTurbine(ctx, w, h, beaconPulse);
+
+        // 5. Lower Deck Plating, Hazard Stripe, Cyan Terminal Spill & Dropped EVA Torque Wrench
+        this.drawDeckFloorAndProps(ctx, w, h);
+
+        // 6. Mid-Ground Open Scorched Electrical Junction Box & Hanging Swaying Cables
+        this.drawJunctionBoxAndCables(ctx, w, h);
+
+        // 7. Foreground Grated Metal Catwalk & Handrail Silhouette
+        this.drawForegroundCatwalk(ctx, w, h);
+
+        // 8. Dynamic Sparks & Floating Dust Motes
+        this.drawParticles(ctx, w, h);
+
+        // 9. Atmospheric Depth Haze (#08131F distance tint) & Gamma Calibration
+        const hazeGrad = ctx.createRadialGradient(w * 0.66, h * 0.46, w * 0.08, w * 0.55, h * 0.5, w * 0.75);
+        hazeGrad.addColorStop(0, 'rgba(8, 19, 31, 0.0)');
+        hazeGrad.addColorStop(1, 'rgba(8, 19, 31, 0.44)');
+        ctx.fillStyle = hazeGrad;
+        ctx.fillRect(-w * 0.1, -h * 0.1, w * 1.2, h * 1.2);
+
+        if (this.gammaMultiplier > 1.01) {
+          ctx.fillStyle = 'rgba(232, 240, 245, 0.06)';
+          ctx.fillRect(-w * 0.1, -h * 0.1, w * 1.2, h * 1.2);
+        }
+
+        ctx.restore();
+      }
+
+      drawDistantBulkheadAndDoors(ctx, w, h, beaconPulse) {
+        // Recessed bulkhead corridor wall
+        const wallGrad = ctx.createLinearGradient(w * 0.32, h * 0.12, w * 0.98, h * 0.78);
+        wallGrad.addColorStop(0, '#091522');
+        wallGrad.addColorStop(0.5, '#112233');
+        wallGrad.addColorStop(1, '#08131F');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(w * 0.30, h * 0.08, w * 0.72, h * 0.75);
+
+        // Industrial structural wall ribs / vertical stanchions
+        ctx.fillStyle = '#0B1826';
+        for (let i = 0; i < 6; i++) {
+          const rx = w * (0.35 + i * 0.11);
+          ctx.fillRect(rx, h * 0.08, w * 0.018, h * 0.72);
+          ctx.fillStyle = 'rgba(100, 116, 130, 0.14)';
+          ctx.fillRect(rx + w * 0.018, h * 0.08, 2 * this.dpr, h * 0.72);
+          ctx.fillStyle = '#0B1826';
+        }
+
+        // Distant Sealed Blast Doors (Centered around x = 0.52w, y = 0.27h..0.64h)
+        const doorX = w * 0.465;
+        const doorY = h * 0.26;
+        const doorW = w * 0.135;
+        const doorH = h * 0.38;
+
+        // Blast door recessed frame
+        ctx.fillStyle = '#07101A';
+        ctx.fillRect(doorX - 8 * this.dpr, doorY - 8 * this.dpr, doorW + 16 * this.dpr, doorH + 8 * this.dpr);
+
+        // Left & Right Heavy Blast Door Leaves
+        const leafW = doorW * 0.485;
+        const doorMetal = ctx.createLinearGradient(doorX, doorY, doorX + doorW, doorY + doorH);
+        doorMetal.addColorStop(0, '#1D3144');
+        doorMetal.addColorStop(0.5, '#142536');
+        doorMetal.addColorStop(1, '#0C1824');
+
+        ctx.fillStyle = doorMetal;
+        ctx.fillRect(doorX, doorY, leafW, doorH);
+        ctx.fillRect(doorX + doorW - leafW, doorY, leafW, doorH);
+
+        // Chevron interlocking seam down the center
+        ctx.strokeStyle = '#060D15';
+        ctx.lineWidth = 2.5 * this.dpr;
+        ctx.beginPath();
+        ctx.moveTo(doorX + doorW * 0.5, doorY);
+        ctx.lineTo(doorX + doorW * 0.5, doorY + doorH * 0.38);
+        ctx.lineTo(doorX + doorW * 0.47, doorY + doorH * 0.5);
+        ctx.lineTo(doorX + doorW * 0.5, doorY + doorH * 0.62);
+        ctx.lineTo(doorX + doorW * 0.5, doorY + doorH);
+        ctx.stroke();
+
+        // Stenciled vertical hazard trim on blast door edges
+        ctx.fillStyle = 'rgba(255, 181, 71, 0.24)';
+        ctx.fillRect(doorX + 4 * this.dpr, doorY + doorH * 0.15, 3 * this.dpr, doorH * 0.7);
+        ctx.fillRect(doorX + doorW - 7 * this.dpr, doorY + doorH * 0.15, 3 * this.dpr, doorH * 0.7);
+
+        // Dim Emergency Red (#E84B4B) Lock Indicator on Blast Door Center
+        const lockX = doorX + doorW * 0.5;
+        const lockY = doorY + doorH * 0.48;
+        const redGlow = ctx.createRadialGradient(lockX, lockY, 1, lockX, lockY, 22 * this.dpr);
+        redGlow.addColorStop(0, 'rgba(232, 75, 75, 0.55)');
+        redGlow.addColorStop(1, 'rgba(232, 75, 75, 0)');
+        ctx.fillStyle = redGlow;
+        ctx.beginPath();
+        ctx.arc(lockX, lockY, 22 * this.dpr, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#E84B4B';
+        ctx.fillRect(lockX - 5 * this.dpr, lockY - 2.5 * this.dpr, 10 * this.dpr, 5 * this.dpr);
+
+        // Warning Amber (#FFB547) Pulsing Beacon Mounted Above Blast Doors
+        const beaconX = doorX + doorW * 0.5;
+        const beaconY = doorY - 16 * this.dpr;
+
+        const amberHalo = ctx.createRadialGradient(beaconX, beaconY, 2, beaconX, beaconY, w * 0.14);
+        amberHalo.addColorStop(0, `rgba(255, 181, 71, ${(0.42 * beaconPulse).toFixed(3)})`);
+        amberHalo.addColorStop(0.45, `rgba(255, 181, 71, ${(0.12 * beaconPulse).toFixed(3)})`);
+        amberHalo.addColorStop(1, 'rgba(255, 181, 71, 0)');
+        ctx.fillStyle = amberHalo;
+        ctx.beginPath();
+        ctx.arc(beaconX, beaconY, w * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Beacon housing + glowing filament core
+        ctx.fillStyle = '#1E2D3B';
+        ctx.fillRect(beaconX - 8 * this.dpr, beaconY - 4 * this.dpr, 16 * this.dpr, 8 * this.dpr);
+        ctx.fillStyle = `rgba(255, 181, 71, ${(0.5 + 0.5 * beaconPulse).toFixed(3)})`;
+        ctx.fillRect(beaconX - 5 * this.dpr, beaconY - 2.5 * this.dpr, 10 * this.dpr, 5 * this.dpr);
+      }
+
+      drawCeilingAndLightShafts(ctx, w, h) {
+        // Overhead Cold White (#E8F0F5) Strip Fixture Light Shafts
+        ctx.save();
+        const shaftGrad = ctx.createLinearGradient(w * 0.62, h * 0.04, w * 0.54, h * 0.76);
+        shaftGrad.addColorStop(0, 'rgba(232, 240, 245, 0.14)');
+        shaftGrad.addColorStop(0.45, 'rgba(200, 224, 240, 0.05)');
+        shaftGrad.addColorStop(1, 'rgba(8, 19, 31, 0.0)');
+
+        // Main light cone occluded by a ceiling rib into two crisp volumetric shafts
+        ctx.fillStyle = shaftGrad;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.57, h * 0.05);
+        ctx.lineTo(w * 0.65, h * 0.05);
+        ctx.lineTo(w * 0.56, h * 0.76);
+        ctx.lineTo(w * 0.39, h * 0.76);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(w * 0.675, h * 0.05);
+        ctx.lineTo(w * 0.74, h * 0.05);
+        ctx.lineTo(w * 0.72, h * 0.76);
+        ctx.lineTo(w * 0.59, h * 0.76);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Heavy Ceiling Structural Girders & Pipes
+        ctx.fillStyle = '#060E17';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.25, 0);
+        ctx.lineTo(w * 1.05, 0);
+        ctx.lineTo(w * 1.05, h * 0.17);
+        ctx.lineTo(w * 0.25, h * 0.10);
+        ctx.closePath();
+        ctx.fill();
+
+        // Overhead Strip Light Fixture Bar (partially occluded by rib)
+        ctx.fillStyle = '#E8F0F5';
+        ctx.shadowColor = 'rgba(232, 240, 245, 0.75)';
+        ctx.shadowBlur = 14 * this.dpr;
+        ctx.fillRect(w * 0.575, h * 0.055, w * 0.072, 4 * this.dpr);
+        ctx.fillRect(w * 0.678, h * 0.062, w * 0.058, 4 * this.dpr);
+        ctx.shadowBlur = 0;
+
+        // Occluding dark ceiling rib casting shadow
+        ctx.fillStyle = '#07111C';
+        ctx.fillRect(w * 0.648, h * 0.02, w * 0.028, h * 0.14);
+        ctx.strokeStyle = 'rgba(100, 116, 130, 0.25)';
+        ctx.lineWidth = 1 * this.dpr;
+        ctx.strokeRect(w * 0.648, h * 0.02, w * 0.028, h * 0.14);
+      }
+
+      drawAuxiliaryTurbine(ctx, w, h, beaconPulse) {
+        // Massive Cylindrical Brushed Titanium Auxiliary Turbine Housing (x = 0.69w..0.96w)
+        const turbX = w * 0.695;
+        const turbY = h * 0.13;
+        const turbW = w * 0.255;
+        const turbH = h * 0.63;
+
+        // Cylindrical metallic shading (Cold white key light from top-left, deep navy shadow on right)
+        const cylGrad = ctx.createLinearGradient(turbX, turbY, turbX + turbW, turbY);
+        cylGrad.addColorStop(0.0, '#101F2E');
+        cylGrad.addColorStop(0.14, '#3D4F5E'); // Specular key highlight edge
+        cylGrad.addColorStop(0.28, '#283A4B'); // Brushed titanium midtone
+        cylGrad.addColorStop(0.62, '#142536'); // Industrial blue shadow roll-off
+        cylGrad.addColorStop(0.88, '#0A1522');
+        cylGrad.addColorStop(1.0, '#060D16');
+
+        ctx.save();
+        ctx.fillStyle = cylGrad;
+        ctx.fillRect(turbX, turbY, turbW, turbH);
+
+        // Apply subtle brushed titanium grain overlay
+        if (this.brushedPattern) {
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = this.brushedPattern;
+          ctx.fillRect(turbX, turbY, turbW, turbH);
+          ctx.globalAlpha = 1.0;
+        }
+
+        // Subtle warm amber rim bounce from the pulsing beacon on left edge of turbine
+        const rimGrad = ctx.createLinearGradient(turbX, turbY, turbX + turbW * 0.18, turbY);
+        rimGrad.addColorStop(0, `rgba(255, 181, 71, ${(0.22 * beaconPulse).toFixed(3)})`);
+        rimGrad.addColorStop(1, 'rgba(255, 181, 71, 0)');
+        ctx.fillStyle = rimGrad;
+        ctx.fillRect(turbX, turbY, turbW * 0.18, turbH);
+
+        // Heavy Circumferential Structural Ribs & Recessed Fasteners
+        const ribPositions = [0.16, 0.36, 0.58, 0.78];
+        ribPositions.forEach((relY, idx) => {
+          const ry = turbY + turbH * relY;
+          const ribH = h * 0.026;
+
+          // Rib shadow underneath
+          ctx.fillStyle = 'rgba(4, 10, 16, 0.75)';
+          ctx.fillRect(turbX - 4 * this.dpr, ry + ribH, turbW + 8 * this.dpr, 6 * this.dpr);
+
+          // Rib metallic collar
+          const ribGrad = ctx.createLinearGradient(turbX, ry, turbX + turbW, ry);
+          ribGrad.addColorStop(0, '#162738');
+          ribGrad.addColorStop(0.16, '#647482');
+          ribGrad.addColorStop(0.45, '#344758');
+          ribGrad.addColorStop(1, '#091420');
+          ctx.fillStyle = ribGrad;
+          ctx.fillRect(turbX - 4 * this.dpr, ry, turbW + 8 * this.dpr, ribH);
+
+          // Top 1px machined highlight on rib
+          ctx.fillStyle = 'rgba(232, 240, 245, 0.32)';
+          ctx.fillRect(turbX - 4 * this.dpr, ry, turbW * 0.55, 1.2 * this.dpr);
+
+          // Recessed hex fasteners along the rib
+          for (let b = 0; b < 6; b++) {
+            const bx = turbX + turbW * (0.08 + b * 0.14);
+            ctx.fillStyle = '#08131F';
+            ctx.beginPath();
+            ctx.arc(bx, ry + ribH * 0.5, 2.3 * this.dpr, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Stenciled industrial identification plate on upper-middle casing
+          if (idx === 1) {
+            const plateX = turbX + turbW * 0.16;
+            const plateY = ry + ribH + h * 0.032;
+            ctx.fillStyle = 'rgba(8, 19, 31, 0.65)';
+            ctx.fillRect(plateX, plateY, w * 0.068, h * 0.042);
+            ctx.strokeStyle = 'rgba(100, 116, 130, 0.45)';
+            ctx.lineWidth = 1 * this.dpr;
+            ctx.strokeRect(plateX, plateY, w * 0.068, h * 0.042);
+
+            ctx.fillStyle = 'rgba(232, 240, 245, 0.55)';
+            ctx.font = `600 ${Math.round(8.5 * this.dpr)}px "JetBrains Mono", monospace`;
+            ctx.fillText('TURB-02', plateX + 6 * this.dpr, plateY + 13 * this.dpr);
+            ctx.fillStyle = 'rgba(255, 181, 71, 0.65)';
+            ctx.fillText('OFFLINE', plateX + 6 * this.dpr, plateY + 24 * this.dpr);
+          }
+        });
+
+        // Heavy Coolant Conduit Pipes running vertically beside the turbine
+        ctx.fillStyle = '#0E1C2B';
+        ctx.fillRect(turbX - w * 0.026, turbY + h * 0.05, w * 0.015, turbH * 0.9);
+        ctx.fillStyle = 'rgba(100, 116, 130, 0.28)';
+        ctx.fillRect(turbX - w * 0.024, turbY + h * 0.05, 2 * this.dpr, turbH * 0.9);
+
+        ctx.restore();
+      }
+
+      drawDeckFloorAndProps(ctx, w, h) {
+        // Mid-ground Deck Floor Plating Perspective Plane
+        const floorY = h * 0.63;
+        const floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
+        floorGrad.addColorStop(0, '#0C1927');
+        floorGrad.addColorStop(0.45, '#132435');
+        floorGrad.addColorStop(1, '#08131F');
+
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(w * 0.28, floorY, w * 0.75, h - floorY);
+
+        // Perspective Deck Plate Seams
+        ctx.strokeStyle = 'rgba(6, 13, 21, 0.85)';
+        ctx.lineWidth = 1.5 * this.dpr;
+        for (let i = 0; i < 8; i++) {
+          const topX = w * (0.34 + i * 0.085);
+          const botX = w * (0.20 + i * 0.125);
+          ctx.beginPath();
+          ctx.moveTo(topX, floorY);
+          ctx.lineTo(botX, h);
+          ctx.stroke();
+        }
+
+        // Localized Faint Electric Cyan (#36D6F2) Glow Spilling from Cracked Maintenance Terminal
+        const termX = w * 0.42;
+        const termY = h * 0.59;
+        // Cracked terminal housing on left-mid bulkhead stanchion
+        ctx.fillStyle = '#0B1724';
+        ctx.fillRect(termX - 18 * this.dpr, termY - 26 * this.dpr, 30 * this.dpr, 44 * this.dpr);
+        ctx.strokeStyle = '#647482';
+        ctx.lineWidth = 1.2 * this.dpr;
+        ctx.strokeRect(termX - 18 * this.dpr, termY - 26 * this.dpr, 30 * this.dpr, 44 * this.dpr);
+
+        // Cracked cyan screen slit
+        const cyanFlicker = 0.85 + 0.15 * Math.sin(this.time * 11.0);
+        ctx.fillStyle = `rgba(54, 214, 242, ${(0.82 * cyanFlicker).toFixed(3)})`;
+        ctx.fillRect(termX - 13 * this.dpr, termY - 20 * this.dpr, 18 * this.dpr, 13 * this.dpr);
+        // Dark diagonal crack across screen
+        ctx.strokeStyle = '#08131F';
+        ctx.lineWidth = 1.6 * this.dpr;
+        ctx.beginPath();
+        ctx.moveTo(termX - 12 * this.dpr, termY - 9 * this.dpr);
+        ctx.lineTo(termX - 2 * this.dpr, termY - 19 * this.dpr);
+        ctx.stroke();
+
+        // Cyan light spill onto floor plating & grate
+        const cyanSpill = ctx.createRadialGradient(termX + 12 * this.dpr, h * 0.69, 4, termX + 20 * this.dpr, h * 0.72, w * 0.16);
+        cyanSpill.addColorStop(0, `rgba(54, 214, 242, ${(0.22 * cyanFlicker).toFixed(3)})`);
+        cyanSpill.addColorStop(0.55, `rgba(54, 214, 242, ${(0.07 * cyanFlicker).toFixed(3)})`);
+        cyanSpill.addColorStop(1, 'rgba(54, 214, 242, 0)');
+        ctx.fillStyle = cyanSpill;
+        ctx.beginPath();
+        ctx.ellipse(termX + 25 * this.dpr, h * 0.71, w * 0.16, h * 0.08, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Stenciled Warning Amber (#FFB547) Hazard Stripe on Floor Plating
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(w * 0.44, h * 0.715);
+        ctx.lineTo(w * 0.74, h * 0.715);
+        ctx.lineTo(w * 0.77, h * 0.742);
+        ctx.lineTo(w * 0.42, h * 0.742);
+        ctx.closePath();
+        ctx.clip();
+
+        ctx.fillStyle = 'rgba(20, 37, 54, 0.85)';
+        ctx.fillRect(w * 0.41, h * 0.71, w * 0.37, h * 0.04);
+
+        ctx.fillStyle = 'rgba(255, 181, 71, 0.48)';
+        for (let sx = w * 0.41; sx < w * 0.79; sx += 22 * this.dpr) {
+          ctx.beginPath();
+          ctx.moveTo(sx, h * 0.745);
+          ctx.lineTo(sx + 11 * this.dpr, h * 0.745);
+          ctx.lineTo(sx + 21 * this.dpr, h * 0.71);
+          ctx.lineTo(sx + 10 * this.dpr, h * 0.71);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Dropped EVA Torque Wrench Resting Beside the Hazard Stripe (x ~ 0.54w, y ~ 0.705h)
+        ctx.save();
+        const wx = w * 0.545;
+        const wy = h * 0.704;
+        ctx.translate(wx, wy);
+        ctx.rotate(-0.18);
+
+        // Wrench contact shadow
+        ctx.fillStyle = 'rgba(4, 9, 16, 0.78)';
+        ctx.fillRect(-26 * this.dpr, 2 * this.dpr, 54 * this.dpr, 5 * this.dpr);
+
+        // Brushed steel shaft
+        ctx.fillStyle = '#8A9BA8';
+        ctx.fillRect(-24 * this.dpr, -2 * this.dpr, 46 * this.dpr, 3.6 * this.dpr);
+
+        // Amber calibrated grip collar
+        ctx.fillStyle = '#FFB547';
+        ctx.fillRect(-22 * this.dpr, -2.3 * this.dpr, 13 * this.dpr, 4.2 * this.dpr);
+
+        // Chamfered torque socket jaw head
+        ctx.fillStyle = '#B8C7D4';
+        ctx.beginPath();
+        ctx.moveTo(20 * this.dpr, -4.5 * this.dpr);
+        ctx.lineTo(29 * this.dpr, -3.5 * this.dpr);
+        ctx.lineTo(29 * this.dpr, -1.2 * this.dpr);
+        ctx.lineTo(24 * this.dpr, -1.2 * this.dpr);
+        ctx.lineTo(24 * this.dpr, 1.4 * this.dpr);
+        ctx.lineTo(29 * this.dpr, 1.4 * this.dpr);
+        ctx.lineTo(29 * this.dpr, 3.8 * this.dpr);
+        ctx.lineTo(20 * this.dpr, 4.5 * this.dpr);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawJunctionBoxAndCables(ctx, w, h) {
+        // Open, Scorched Electrical Junction Box in Mid-Ground (mounted on turbine/conduit stanchion)
+        const bx = w * 0.618;
+        const by = h * 0.455;
+        const bw = w * 0.044;
+        const bh = h * 0.095;
+
+        // Soot scorch mark halo on bulkhead behind box
+        const sootGrad = ctx.createRadialGradient(bx + bw * 0.4, by + bh * 0.4, 2, bx + bw * 0.4, by + bh * 0.4, bw * 1.4);
+        sootGrad.addColorStop(0, 'rgba(4, 8, 14, 0.88)');
+        sootGrad.addColorStop(0.6, 'rgba(8, 15, 24, 0.45)');
+        sootGrad.addColorStop(1, 'rgba(8, 19, 31, 0)');
+        ctx.fillStyle = sootGrad;
+        ctx.beginPath();
+        ctx.arc(bx + bw * 0.4, by + bh * 0.4, bw * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Recessed Dark Interior Cavity of Junction Box
+        ctx.fillStyle = '#060D15';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = '#647482';
+        ctx.lineWidth = 1.5 * this.dpr;
+        ctx.strokeRect(bx, by, bw, bh);
+
+        // Internal busbars & severed circuit nodes
+        ctx.fillStyle = '#1E3246';
+        ctx.fillRect(bx + 5 * this.dpr, by + 8 * this.dpr, bw - 10 * this.dpr, 7 * this.dpr);
+        ctx.fillRect(bx + 5 * this.dpr, by + 22 * this.dpr, bw - 10 * this.dpr, 7 * this.dpr);
+
+        // Exposed glowing amber/cyan wire ends inside box
+        ctx.fillStyle = '#36D6F2';
+        ctx.fillRect(bx + 8 * this.dpr, by + 10 * this.dpr, 4 * this.dpr, 3 * this.dpr);
+        ctx.fillStyle = '#FFB547';
+        ctx.fillRect(bx + bw - 13 * this.dpr, by + 24 * this.dpr, 4 * this.dpr, 3 * this.dpr);
+
+        // Hinged Open Access Door swung to the right at an angle
+        ctx.fillStyle = '#192B3D';
+        ctx.beginPath();
+        ctx.moveTo(bx + bw, by);
+        ctx.lineTo(bx + bw + bw * 0.62, by + 6 * this.dpr);
+        ctx.lineTo(bx + bw + bw * 0.62, by + bh + 6 * this.dpr);
+        ctx.lineTo(bx + bw, by + bh);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#647482';
+        ctx.stroke();
+
+        // Loose Bundle of Heavy Cables Hanging & Swaying Slightly Across the Handrail
+        const cableSway = Math.sin(this.time * 1.35) * (4.5 * this.dpr);
+        const cables = [
+          { offsetX: 0.25, sagY: 0.25, color: '#1B2D3E', width: 3.4 },
+          { offsetX: 0.45, sagY: 0.29, color: '#0D1824', width: 4.0 },
+          { offsetX: 0.62, sagY: 0.23, color: '#293D50', width: 2.8 },
+          { offsetX: 0.78, sagY: 0.27, color: '#4A3A28', width: 2.2 } // Exposed copper/amber sheathing
+        ];
+
+        cables.forEach((c, idx) => {
+          const startX = bx + bw * c.offsetX;
+          const startY = by + bh * 0.85;
+          const endX = startX - w * (0.015 + idx * 0.008) + cableSway * (0.7 + idx * 0.2);
+          const endY = by + h * c.sagY;
+          const cpX = startX - w * 0.025 + cableSway;
+          const cpY = startY + h * (c.sagY * 0.65);
+
+          ctx.strokeStyle = c.color;
+          ctx.lineWidth = c.width * this.dpr;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.quadraticCurveTo(cpX, cpY, endX, endY);
+          ctx.stroke();
+
+          // Frayed metallic tip on severed cable end
+          ctx.fillStyle = idx === 3 ? '#FFB547' : '#647482';
+          ctx.fillRect(endX - 1.5 * this.dpr, endY - 1 * this.dpr, 3 * this.dpr, 4 * this.dpr);
+        });
+      }
+
+      drawForegroundCatwalk(ctx, w, h) {
+        // Low-angle Foreground Grated Catwalk & Safety Handrail (Bottom Right Two-Thirds)
+        const railTopY = h * 0.74;
+        const deckTopY = h * 0.83;
+
+        // 1. Grated Catwalk Deck Platform
+        const catwalkGrad = ctx.createLinearGradient(0, deckTopY, 0, h);
+        catwalkGrad.addColorStop(0, '#162738');
+        catwalkGrad.addColorStop(0.25, '#0D1926');
+        catwalkGrad.addColorStop(1, '#060D15');
+        ctx.fillStyle = catwalkGrad;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.24, deckTopY + h * 0.03);
+        ctx.lineTo(w * 1.02, deckTopY - h * 0.02);
+        ctx.lineTo(w * 1.02, h);
+        ctx.lineTo(w * 0.24, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Catwalk edge I-beam trim with top highlight
+        ctx.strokeStyle = '#647482';
+        ctx.lineWidth = 2 * this.dpr;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.24, deckTopY + h * 0.03);
+        ctx.lineTo(w * 1.02, deckTopY - h * 0.02);
+        ctx.stroke();
+
+        // Industrial Metal Grate Perforations (Perspective grid lines)
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(w * 0.25, deckTopY + h * 0.045);
+        ctx.lineTo(w * 1.01, deckTopY - h * 0.005);
+        ctx.lineTo(w * 1.01, h * 0.98);
+        ctx.lineTo(w * 0.25, h * 0.98);
+        ctx.closePath();
+        ctx.clip();
+
+        ctx.strokeStyle = 'rgba(4, 9, 16, 0.85)';
+        ctx.lineWidth = 2 * this.dpr;
+        for (let gx = w * 0.26; gx < w * 1.02; gx += 16 * this.dpr) {
+          ctx.beginPath();
+          ctx.moveTo(gx, deckTopY - h * 0.02);
+          ctx.lineTo(gx - 28 * this.dpr, h);
+          ctx.stroke();
+        }
+        for (let gy = deckTopY; gy < h; gy += 11 * this.dpr) {
+          ctx.beginPath();
+          ctx.moveTo(w * 0.24, gy + 14 * this.dpr);
+          ctx.lineTo(w * 1.02, gy - 12 * this.dpr);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 2. Heavy Industrial Handrail Posts & Top Rail
+        const postPositions = [0.33, 0.52, 0.72, 0.92];
+        postPositions.forEach((px) => {
+          const x = w * px;
+          const topY = railTopY + (0.6 - px) * h * 0.045;
+          const botY = deckTopY + (0.6 - px) * h * 0.045 + h * 0.015;
+
+          // Vertical stanchion post
+          ctx.fillStyle = '#0B1622';
+          ctx.fillRect(x - 4 * this.dpr, topY, 8 * this.dpr, botY - topY);
+          // Specular rim on left edge of post
+          ctx.fillStyle = 'rgba(100, 116, 130, 0.45)';
+          ctx.fillRect(x - 4 * this.dpr, topY, 1.5 * this.dpr, botY - topY);
+        });
+
+        // Top Tubular Handrail
+        ctx.strokeStyle = '#1B2E40';
+        ctx.lineWidth = 6.5 * this.dpr;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.26, railTopY + h * 0.018);
+        ctx.lineTo(w * 1.02, railTopY - h * 0.022);
+        ctx.stroke();
+
+        // Top Specular Highlight on Handrail
+        ctx.strokeStyle = 'rgba(232, 240, 245, 0.28)';
+        ctx.lineWidth = 1.5 * this.dpr;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.26, railTopY + h * 0.018 - 2.5 * this.dpr);
+        ctx.lineTo(w * 1.02, railTopY - h * 0.022 - 2.5 * this.dpr);
+        ctx.stroke();
+
+        // Mid-rail crossbar
+        ctx.strokeStyle = '#0D1926';
+        ctx.lineWidth = 4 * this.dpr;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.26, railTopY + h * 0.068);
+        ctx.lineTo(w * 1.02, railTopY + h * 0.028);
+        ctx.stroke();
+      }
+
+      drawParticles(ctx, w, h) {
+        // Floating Dust Motes catching the Cold White light shafts
+        for (let i = 0; i < this.dustMotes.length; i++) {
+          const m = this.dustMotes[i];
+          const px = m.x * w;
+          const py = m.y * h;
+          ctx.fillStyle = `rgba(232, 240, 245, ${m.alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, m.r * this.dpr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Periodic Amber & Cyan Micro-Sparks from Open Junction Box
+        for (let i = 0; i < this.sparks.length; i++) {
+          const s = this.sparks[i];
+          const sx = s.x * w;
+          const sy = s.y * h;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, s.life);
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = s.size * this.dpr;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - s.vx * w * 0.022, sy - s.vy * h * 0.022);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       3. MENU STATE & INTERACTION CONTROLLER
+       -------------------------------------------------------------------------- */
+    document.addEventListener('DOMContentLoaded', () => {
+      const canvas = document.getElementById('engineering-canvas');
+      const gameFrame = document.getElementById('game-frame');
+      const leftColumn = document.getElementById('left-column');
+      const telemetryStrip = document.getElementById('telemetry-strip');
+      const safeAreaGradient = document.getElementById('safe-area-gradient');
+
+      const btnPlay = document.getElementById('btn-play');
+      const btnSettings = document.getElementById('btn-settings');
+      const btnExit = document.getElementById('btn-exit');
+
+      const settingsDrawer = document.getElementById('settings-drawer');
+      const btnCloseSettings = document.getElementById('btn-close-settings');
+      const optVolume = document.getElementById('opt-volume');
+      const valVolume = document.getElementById('val-volume');
+      const optSens = document.getElementById('opt-sens');
+      const valSens = document.getElementById('val-sens');
+      const fpsSelector = document.getElementById('fps-selector');
+      const gammaSelector = document.getElementById('gamma-selector');
+
+      const exitDialog = document.getElementById('exit-dialog');
+      const btnExitCancel = document.getElementById('btn-exit-cancel');
+      const btnExitConfirm = document.getElementById('btn-exit-confirm');
+
+      const deployOverlay = document.getElementById('deploy-overlay');
+      const deployStatusText = document.getElementById('deploy-status-text');
+      const btnReturnMenu = document.getElementById('btn-return-menu');
+
+      const terminatedScreen = document.getElementById('terminated-screen');
+      const btnRebootTerminal = document.getElementById('btn-reboot-terminal');
+
+      const audio = new TactileAudioEngine();
+      const renderer = new EngineeringDeckRenderer(canvas);
+
+      // Handle window resize cleanly
+      window.addEventListener('resize', () => renderer.resize());
+
+      // Subtle mouse/touch inspection-rig parallax across the 16:9 viewport
+      const handlePointerMove = (clientX, clientY) => {
+        const rect = gameFrame.getBoundingClientRect();
+        const nx = ((clientX - rect.left) / rect.width - 0.5) * 2;
+        const ny = ((clientY - rect.top) / rect.height - 0.5) * 2;
+        renderer.setPointerParallax(
+          Math.max(-1, Math.min(1, nx)),
+          Math.max(-1, Math.min(1, ny))
+        );
+      };
+
+      gameFrame.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+      gameFrame.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      // Helper to close modal drawers
+      function closeAllDrawers() {
+        settingsDrawer.classList.remove('is-open');
+        exitDialog.classList.remove('is-open');
+      }
+
+      // --- PLAY ACTION: 0.25s menu fade + smooth camera dolly into Engineering Deck ---
+      let deployTimeout = null;
+      btnPlay.addEventListener('click', () => {
+        audio.playRelayClick('primary');
+        closeAllDrawers();
+
+        leftColumn.classList.add('dimmed');
+        telemetryStrip.classList.add('dimmed');
+        safeAreaGradient.style.opacity = '0.25';
+
+        // Trigger smooth camera forward dolly into the Engineering Bay
+        renderer.targetDolly = 1.0;
+
+        deployStatusText.textContent = 'INITIATING EVA DEPLOYMENT // DECK-01...';
+        deployOverlay.classList.add('is-active');
+
+        clearTimeout(deployTimeout);
+        deployTimeout = setTimeout(() => {
+          deployStatusText.textContent = 'AIRLOCK SEAL RELEASED // READY FOR EVA';
+        }, 1450);
+      });
+
+      btnReturnMenu.addEventListener('click', () => {
+        audio.playRelayClick('secondary');
+        clearTimeout(deployTimeout);
+        deployOverlay.classList.remove('is-active');
+        renderer.targetDolly = 0.0;
+        leftColumn.classList.remove('dimmed');
+        telemetryStrip.classList.remove('dimmed');
+        safeAreaGradient.style.opacity = '1';
+      });
+
+      // --- SETTINGS ACTION: Open Ruggedized Calibration Drawer ---
+      btnSettings.addEventListener('click', () => {
+        audio.playRelayClick('secondary');
+        const wasOpen = settingsDrawer.classList.contains('is-open');
+        closeAllDrawers();
+        if (!wasOpen) {
+          settingsDrawer.classList.add('is-open');
+        }
+      });
+
+      btnCloseSettings.addEventListener('click', () => {
+        audio.playRelayClick('toggle');
+        settingsDrawer.classList.remove('is-open');
+      });
+
+      // Settings Controls
+      optVolume.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        valVolume.textContent = `${val}%`;
+        audio.setVolume(val);
+      });
+      optVolume.addEventListener('change', () => audio.playRelayClick('toggle'));
+
+      optSens.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        const mult = (0.4 + (val / 100) * 1.4).toFixed(1);
+        valSens.textContent = `${mult}x`;
+      });
+
+      fpsSelector.addEventListener('click', (e) => {
+        const btn = e.target.closest('.hw-step-btn');
+        if (!btn) return;
+        audio.playRelayClick('toggle');
+        fpsSelector.querySelectorAll('.hw-step-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderer.targetFps = Number(btn.dataset.fps);
+      });
+
+      gammaSelector.addEventListener('click', (e) => {
+        const btn = e.target.closest('.hw-step-btn');
+        if (!btn) return;
+        audio.playRelayClick('toggle');
+        gammaSelector.querySelectorAll('.hw-step-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderer.gammaMultiplier = Number(btn.dataset.gamma);
+      });
+
+      // --- EXIT ACTION: Emergency Red Relay State & Terminal Confirmation ---
+      btnExit.addEventListener('click', () => {
+        audio.playRelayClick('danger');
+        const wasOpen = exitDialog.classList.contains('is-open');
+        closeAllDrawers();
+        if (!wasOpen) {
+          exitDialog.classList.add('is-open');
+        }
+      });
+
+      btnExitCancel.addEventListener('click', () => {
+        audio.playRelayClick('toggle');
+        exitDialog.classList.remove('is-open');
+      });
+
+      btnExitConfirm.addEventListener('click', () => {
+        audio.playRelayClick('danger');
+        closeAllDrawers();
+        terminatedScreen.classList.add('is-active');
+      });
+
+      btnRebootTerminal.addEventListener('click', () => {
+        audio.playRelayClick('primary');
+        terminatedScreen.classList.remove('is-active');
+      });
+
+      // ESC key closes active drawers
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeAllDrawers();
+        }
+      });
+
+      // Main Animation Loop (respects 30/60 FPS hardware governor setting)
+      let previousTimestamp = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+
+        const elapsed = now - previousTimestamp;
+        const minInterval = renderer.targetFps === 30 ? 32 : 0;
+        if (elapsed < minInterval) return;
+
+        const dt = Math.min(0.05, elapsed / 1000);
+        previousTimestamp = now;
+
+        renderer.update(dt);
+        renderer.render();
+      }
+
+      window.onload = () => {
+        renderer.resize();
+        requestAnimationFrame(animate);
+      };
+    });
+  </script>
+</body>
+</html>
