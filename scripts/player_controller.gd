@@ -19,6 +19,17 @@ var prompt_panel: PanelContainer
 var interact_button: Button
 var status_label: Label
 var pov_button: Button
+var pause_overlay: ColorRect
+var pause_panel: PanelContainer
+var pause_menu_box: VBoxContainer
+var pause_settings_box: VBoxContainer
+var pause_volume_slider: HSlider
+var pause_volume_label: Label
+var pause_sensitivity_slider: HSlider
+var pause_sensitivity_label: Label
+var is_pause_settings_open: bool = false
+var mission_complete_overlay: ColorRect
+var mission_completed: bool = false
 
 
 func _ready() -> void:
@@ -114,6 +125,7 @@ func _build_interaction_ui() -> void:
 	pov_button.pressed.connect(_toggle_pov)
 	layer.add_child(pov_button)
 	_build_pause_ui(layer)
+	_build_mission_complete_ui(layer)
 
 
 func _build_pause_ui(layer: CanvasLayer) -> void:
@@ -213,6 +225,68 @@ func _build_pause_ui(layer: CanvasLayer) -> void:
 	_update_pause_sensitivity_label(pause_sensitivity_slider.value)
 
 	_add_pause_button(pause_settings_box, "BACK", _close_pause_settings)
+
+
+func _build_mission_complete_ui(layer: CanvasLayer) -> void:
+	mission_complete_overlay = ColorRect.new()
+	mission_complete_overlay.name = "MissionCompleteOverlay"
+	mission_complete_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mission_complete_overlay.color = Color(0.005, 0.012, 0.022, 0.9)
+	mission_complete_overlay.visible = false
+	mission_complete_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(mission_complete_overlay)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-250.0, -190.0)
+	panel.custom_minimum_size = Vector2(500.0, 380.0)
+	panel.add_theme_stylebox_override("panel", _pause_panel_style())
+	mission_complete_overlay.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 30)
+	margin.add_theme_constant_override("margin_right", 30)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	panel.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 16)
+	margin.add_child(content)
+
+	var eyebrow := Label.new()
+	eyebrow.text = "ENGINEERING DECK // MISSION REPORT"
+	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	eyebrow.add_theme_color_override("font_color", Color("#36D6F2"))
+	eyebrow.add_theme_font_size_override("font_size", 12)
+	content.add_child(eyebrow)
+
+	var heading := Label.new()
+	heading.text = "MISSION COMPLETE"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color", Color("#E8F0F5"))
+	heading.add_theme_font_size_override("font_size", 30)
+	content.add_child(heading)
+
+	var summary := Label.new()
+	summary.text = "ALL SHIP SYSTEMS RESTORED\nThe engineering deck is secure. Good work, engineer."
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	summary.add_theme_color_override("font_color", Color("#AFC2D0"))
+	summary.add_theme_font_size_override("font_size", 15)
+	content.add_child(summary)
+
+	_add_pause_button(content, "REPLAY MISSION", _restart_mission)
+	_add_pause_button(content, "RETURN TO MAIN MENU", _return_to_main_menu)
+
+
+func _show_mission_complete() -> void:
+	if mission_completed:
+		return
+	mission_completed = true
+	pause_overlay.visible = false
+	mission_complete_overlay.visible = true
+	get_tree().paused = true
 
 
 func _pause_panel_style() -> StyleBoxFlat:
@@ -409,3 +483,5 @@ func _update_hud() -> void:
 	]
 	if total_systems > 0 and repaired_systems == total_systems:
 		status_label.text += "  |  DECK SECURED"
+		if inventory.has("Repair Toolkit"):
+			_show_mission_complete()
