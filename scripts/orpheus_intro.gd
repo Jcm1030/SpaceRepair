@@ -55,32 +55,32 @@ func _build_subtitles() -> void:
 	subtitle_panel = PanelContainer.new()
 	subtitle_panel.name = "OrpheusSubtitlePanel"
 	subtitle_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	subtitle_panel.offset_left = 80.0
-	subtitle_panel.offset_top = -112.0
-	subtitle_panel.offset_right = -80.0
-	subtitle_panel.offset_bottom = -24.0
+	subtitle_panel.offset_left = 220.0
+	subtitle_panel.offset_top = -82.0
+	subtitle_panel.offset_right = -220.0
+	subtitle_panel.offset_bottom = -22.0
 
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.015, 0.035, 0.055, 0.94)
 	panel_style.border_color = Color("#36D6F2")
 	panel_style.set_border_width_all(1)
 	panel_style.set_corner_radius_all(5)
-	panel_style.content_margin_left = 24.0
-	panel_style.content_margin_right = 24.0
-	panel_style.content_margin_top = 14.0
-	panel_style.content_margin_bottom = 14.0
+	panel_style.content_margin_left = 16.0
+	panel_style.content_margin_right = 16.0
+	panel_style.content_margin_top = 8.0
+	panel_style.content_margin_bottom = 8.0
 	subtitle_panel.add_theme_stylebox_override("panel", panel_style)
 	add_child(subtitle_panel)
 
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 6)
+	content.add_theme_constant_override("separation", 2)
 	subtitle_panel.add_child(content)
 
 	var speaker := Label.new()
 	speaker.text = "ORPHEUS // SHIPBOARD INTELLIGENCE"
 	speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	speaker.add_theme_color_override("font_color", Color("#36D6F2"))
-	speaker.add_theme_font_size_override("font_size", 12)
+	speaker.add_theme_font_size_override("font_size", 10)
 	content.add_child(speaker)
 
 	dialogue_label = Label.new()
@@ -89,7 +89,7 @@ func _build_subtitles() -> void:
 	dialogue_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialogue_label.add_theme_color_override("font_color", Color("#E8F0F5"))
-	dialogue_label.add_theme_font_size_override("font_size", 18)
+	dialogue_label.add_theme_font_size_override("font_size", 16)
 	content.add_child(dialogue_label)
 
 
