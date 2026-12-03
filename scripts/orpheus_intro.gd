@@ -1,13 +1,30 @@
 extends CanvasLayer
 
-## Plays the opening ORPHEUS transmission and displays its subtitles.
-## This controller is kept separate from the player controller.
+## Plays the opening ORPHEUS transmission with one subtitle line at a time.
 
 const AUDIO_PATH: String = "res://audio/orpheus_intro.mp3"
-const INTRO_DIALOGUE: String = "Systems initializing.\nPower restoration detected.\nLife support critical.\nEngineering personnel identification incomplete.\nWelcome back, Engineer.\nYou have been offline for an extended period.\nI recommend restoring the ship's essential systems immediately.\nAnd, Engineer... do not attempt to access the command deck.\nThat area remains restricted."
+
+# Approximate start times in seconds, aligned to the recorded narration.
+const SUBTITLE_LINES: Array[String] = [
+	"Systems initializing.",
+	"Power restoration detected.",
+	"Life support critical.",
+	"Engineering personnel identification incomplete.",
+	"Welcome back, Engineer.",
+	"You have been offline for an extended period.",
+	"I recommend restoring the ship's essential systems immediately.",
+	"And, Engineer... do not attempt to access the command deck.",
+	"That area remains restricted."
+]
+
+const SUBTITLE_TIMES: Array[float] = [
+	0.0, 2.0, 4.3, 6.2, 9.4, 11.2, 14.2, 18.9, 22.1
+]
 
 var audio_player: AudioStreamPlayer
 var subtitle_panel: PanelContainer
+var dialogue_label: Label
+var current_subtitle_index: int = -1
 
 
 func _ready() -> void:
@@ -16,12 +33,30 @@ func _ready() -> void:
 	_start_transmission()
 
 
+func _process(_delta: float) -> void:
+	if not is_instance_valid(audio_player) or not audio_player.playing:
+		return
+
+	var playback_time := audio_player.get_playback_position()
+	var next_index := 0
+
+	for i in range(SUBTITLE_TIMES.size()):
+		if playback_time >= SUBTITLE_TIMES[i]:
+			next_index = i
+		else:
+			break
+
+	if next_index != current_subtitle_index:
+		current_subtitle_index = next_index
+		dialogue_label.text = SUBTITLE_LINES[current_subtitle_index]
+
+
 func _build_subtitles() -> void:
 	subtitle_panel = PanelContainer.new()
 	subtitle_panel.name = "OrpheusSubtitlePanel"
 	subtitle_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	subtitle_panel.offset_left = 80.0
-	subtitle_panel.offset_top = -150.0
+	subtitle_panel.offset_top = -112.0
 	subtitle_panel.offset_right = -80.0
 	subtitle_panel.offset_bottom = -24.0
 
@@ -43,16 +78,19 @@ func _build_subtitles() -> void:
 
 	var speaker := Label.new()
 	speaker.text = "ORPHEUS // SHIPBOARD INTELLIGENCE"
+	speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	speaker.add_theme_color_override("font_color", Color("#36D6F2"))
 	speaker.add_theme_font_size_override("font_size", 12)
 	content.add_child(speaker)
 
-	var dialogue := Label.new()
-	dialogue.text = INTRO_DIALOGUE
-	dialogue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue.add_theme_color_override("font_color", Color("#E8F0F5"))
-	dialogue.add_theme_font_size_override("font_size", 16)
-	content.add_child(dialogue)
+	dialogue_label = Label.new()
+	dialogue_label.text = ""
+	dialogue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dialogue_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_label.add_theme_color_override("font_color", Color("#E8F0F5"))
+	dialogue_label.add_theme_font_size_override("font_size", 18)
+	content.add_child(dialogue_label)
 
 
 func _start_transmission() -> void:
