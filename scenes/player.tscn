@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/player_controller.gd" id="1_controller"]
 [ext_resource type="Script" path="res://scripts/camera_rig.gd" id="2_camera_rig"]
+[ext_resource type="Script" path="res://scripts/engineer_character.gd" id="3_engineer"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
 radius = 0.38
@@ -17,6 +18,9 @@ script = ExtResource("1_controller")
 [node name="BodyMesh" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.9, 0)
 mesh = SubResource("CapsuleMesh_player")
+
+[node name="EngineerCharacter" type="Node3D" parent="."]
+script = ExtResource("3_engineer")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.9, 0)
