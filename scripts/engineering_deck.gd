@@ -18,7 +18,6 @@ func _ready() -> void:
 	_build_repair_stations()
 	_build_tool_cabinet()
 	_build_engineering_terminal()
-	_build_corridor()
 
 
 func _create_materials() -> void:
@@ -237,32 +236,3 @@ func _build_engineering_terminal() -> void:
 	label.outline_size = 5
 	label.pixel_size = 0.004
 	terminal.add_child(label)
-
-func _build_corridor() -> void:
-	# Phase 10: connect the engineering deck to the forward ship corridor.
-	# Placement is based on the optimized GLB's measured bounds.
-	var corridor_scene := load("res://assets/sci-fi_corridor.glb") as PackedScene
-	if corridor_scene == null:
-		push_error("Could not load the forward corridor GLB.")
-		return
-
-	var corridor := corridor_scene.instantiate()
-	corridor.name = "ForwardCorridor"
-	corridor.scale = Vector3.ONE * 0.18
-	corridor.rotation.y = PI / 2.0
-	corridor.position = Vector3(-0.079, 0.02, 8.574)
-	add_child(corridor)
-
-	# The imported GLB is visual geometry; provide a simple walkable floor.
-	var corridor_floor := StaticBody3D.new()
-	corridor_floor.name = "ForwardCorridorFloor"
-	corridor_floor.position = Vector3(0.0, -0.1, 7.93)
-	add_child(corridor_floor)
-
-	var floor_collision := CollisionShape3D.new()
-	floor_collision.name = "Collision"
-	var floor_shape := BoxShape3D.new()
-	floor_shape.size = Vector3(2.35, 0.2, 3.86)
-	floor_collision.shape = floor_shape
-	corridor_floor.add_child(floor_collision)
-
