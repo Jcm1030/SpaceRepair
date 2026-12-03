@@ -17,6 +17,7 @@ func _ready() -> void:
 	_build_ceiling_lighting()
 	_build_repair_stations()
 	_build_tool_cabinet()
+	_build_engineering_terminal()
 
 
 func _create_materials() -> void:
@@ -205,3 +206,33 @@ func _build_tool_cabinet() -> void:
 	label.outline_size = 5
 	label.pixel_size = 0.004
 	cabinet.add_child(label)
+
+
+
+func _build_engineering_terminal() -> void:
+	var terminal := Node3D.new()
+	terminal.name = "EngineeringDataTerminal"
+	terminal.position = Vector3(4.3, 0.0, 3.75)
+	terminal.rotation.y = PI
+	add_child(terminal)
+
+	var terminal_body := _add_box(terminal, "TerminalBase", Vector3(1.55, 1.05, 0.72), Vector3(0.0, 0.53, 0.0), _wall_material, true)
+	terminal_body.add_to_group("interactable")
+	terminal_body.set_meta("interaction_title", "ENGINEERING DATA TERMINAL")
+	terminal_body.set_meta("interaction_description", "Access the last recorded engineering report.")
+	terminal_body.set_meta("interaction_kind", "terminal")
+
+	_add_box(terminal, "TerminalFoot", Vector3(1.7, 0.12, 0.82), Vector3(0.0, 0.08, 0.0), _dark_material)
+	_add_box(terminal, "TerminalScreen", Vector3(1.28, 0.66, 0.07), Vector3(0.0, 1.28, 0.36), _screen_material)
+	_add_box(terminal, "TerminalHeaderLight", Vector3(1.3, 0.045, 0.08), Vector3(0.0, 1.66, 0.36), _cyan_material)
+	_add_box(terminal, "TerminalWarningLight", Vector3(0.1, 0.08, 0.07), Vector3(0.52, 0.98, 0.4), _amber_material)
+
+	var label := Label3D.new()
+	label.name = "TerminalLabel"
+	label.text = "DATA ARCHIVE"
+	label.position = Vector3(0.0, 1.92, 0.0)
+	label.font_size = 34
+	label.modulate = Color("#36D6F2")
+	label.outline_size = 5
+	label.pixel_size = 0.004
+	terminal.add_child(label)
