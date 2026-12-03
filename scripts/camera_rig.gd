@@ -10,14 +10,14 @@ extends Node3D
 @onready var spring_arm: SpringArm3D = $SpringArm3D
 @onready var camera: Camera3D = $SpringArm3D/Camera3D
 
-var is_first_person: bool = false
+var is_first_person: bool = true
 var body_mesh: MeshInstance3D
 
 
 func _ready() -> void:
 	# Rotate the arm behind the player. Keep the camera facing its default -Z direction.
 	spring_arm.rotation.y = PI
-	spring_arm.spring_length = third_person_distance
+	spring_arm.spring_length = first_person_distance if is_first_person else third_person_distance
 	spring_arm.collision_mask = camera_collision_mask
 	camera.rotation = Vector3.ZERO
 	camera.current = true
