@@ -74,6 +74,7 @@ func _physics_process(delta: float) -> void:
 func _build_interaction_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "InteractionUI"
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(layer)
 
 	prompt_panel = PanelContainer.new()
@@ -112,7 +113,214 @@ func _build_interaction_ui() -> void:
 	pov_button.add_theme_font_size_override("font_size", 16)
 	pov_button.pressed.connect(_toggle_pov)
 	layer.add_child(pov_button)
+	_build_pause_ui(layer)
 
+
+func _build_pause_ui(layer: CanvasLayer) -> void:
+	var pause_button := Button.new()
+	pause_button.text = "Ⅱ  PAUSE"
+	pause_button.position = Vector2(24.0, 72.0)
+	pause_button.custom_minimum_size = Vector2(132.0, 48.0)
+	pause_button.add_theme_font_size_override("font_size", 16)
+	pause_button.pressed.connect(_open_pause_menu)
+	layer.add_child(pause_button)
+
+	pause_overlay = ColorRect.new()
+	pause_overlay.name = "PauseOverlay"
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.color = Color(0.005, 0.012, 0.022, 0.82)
+	pause_overlay.visible = false
+	pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(pause_overlay)
+
+	pause_panel = PanelContainer.new()
+	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
+	pause_panel.position = Vector2(-230.0, -250.0)
+	pause_panel.custom_minimum_size = Vector2(460.0, 500.0)
+	pause_panel.add_theme_stylebox_override("panel", _pause_panel_style())
+	pause_overlay.add_child(pause_panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	pause_panel.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	margin.add_child(content)
+
+	var heading := Label.new()
+	heading.text = "SYSTEM PAUSED"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color", Color("#E8F0F5"))
+	heading.add_theme_font_size_override("font_size", 26)
+	content.add_child(heading)
+
+	var subheading := Label.new()
+	subheading.text = "ENGINEERING DECK // SESSION CONTROL"
+	subheading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subheading.add_theme_color_override("font_color", Color("#36D6F2"))
+	subheading.add_theme_font_size_override("font_size", 10)
+	content.add_child(subheading)
+
+	pause_menu_box = VBoxContainer.new()
+	pause_menu_box.add_theme_constant_override("separation", 10)
+	content.add_child(pause_menu_box)
+	_add_pause_button(pause_menu_box, "RESUME", _resume_game)
+	_add_pause_button(pause_menu_box, "RESTART MISSION", _restart_mission)
+	_add_pause_button(pause_menu_box, "SETTINGS", _open_pause_settings)
+	_add_pause_button(pause_menu_box, "MAIN MENU", _return_to_main_menu)
+
+	pause_settings_box = VBoxContainer.new()
+	pause_settings_box.add_theme_constant_override("separation", 9)
+	pause_settings_box.visible = false
+	content.add_child(pause_settings_box)
+
+	var volume_title := Label.new()
+	volume_title.text = "MASTER VOLUME"
+	volume_title.add_theme_color_override("font_color", Color("#8EA5B5"))
+	pause_settings_box.add_child(volume_title)
+
+	pause_volume_slider = HSlider.new()
+	pause_volume_slider.min_value = 0.0
+	pause_volume_slider.max_value = 1.0
+	pause_volume_slider.step = 0.05
+	pause_volume_slider.value = _read_saved_setting("master_volume", 0.8)
+	pause_volume_slider.value_changed.connect(_on_pause_volume_changed)
+	pause_settings_box.add_child(pause_volume_slider)
+
+	pause_volume_label = Label.new()
+	pause_settings_box.add_child(pause_volume_label)
+	_update_pause_volume_label(pause_volume_slider.value)
+
+	var sensitivity_title := Label.new()
+	sensitivity_title.text = "LOOK SENSITIVITY"
+	sensitivity_title.add_theme_color_override("font_color", Color("#8EA5B5"))
+	pause_settings_box.add_child(sensitivity_title)
+
+	pause_sensitivity_slider = HSlider.new()
+	pause_sensitivity_slider.min_value = 0.002
+	pause_sensitivity_slider.max_value = 0.012
+	pause_sensitivity_slider.step = 0.001
+	pause_sensitivity_slider.value = look_sensitivity
+	pause_sensitivity_slider.value_changed.connect(_on_pause_sensitivity_changed)
+	pause_settings_box.add_child(pause_sensitivity_slider)
+
+	pause_sensitivity_label = Label.new()
+	pause_settings_box.add_child(pause_sensitivity_label)
+	_update_pause_sensitivity_label(pause_sensitivity_slider.value)
+
+	_add_pause_button(pause_settings_box, "BACK", _close_pause_settings)
+
+
+func _pause_panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#0B1A28")
+	style.border_color = Color("#36D6F2")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(4)
+	style.content_margin_left = 12
+	style.content_margin_right = 12
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	return style
+
+
+func _add_pause_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 54)
+	button.add_theme_font_size_override("font_size", 16)
+	button.add_theme_color_override("font_color", Color("#E8F0F5"))
+	button.add_theme_stylebox_override("normal", _pause_button_style(Color("#142536"), Color("#647482")))
+	button.add_theme_stylebox_override("hover", _pause_button_style(Color("#1B3548"), Color("#36D6F2")))
+	button.add_theme_stylebox_override("pressed", _pause_button_style(Color("#0D2635"), Color("#36D6F2")))
+	button.pressed.connect(callback)
+	parent.add_child(button)
+
+
+func _pause_button_style(fill: Color, border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(3)
+	return style
+
+
+func _open_pause_menu() -> void:
+	is_pause_settings_open = false
+	pause_menu_box.visible = true
+	pause_settings_box.visible = false
+	pause_overlay.visible = true
+	get_tree().paused = true
+
+
+func _resume_game() -> void:
+	get_tree().paused = false
+	pause_overlay.visible = false
+
+
+func _restart_mission() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func _return_to_main_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+
+
+func _open_pause_settings() -> void:
+	is_pause_settings_open = true
+	pause_menu_box.visible = false
+	pause_settings_box.visible = true
+
+
+func _close_pause_settings() -> void:
+	is_pause_settings_open = false
+	pause_settings_box.visible = false
+	pause_menu_box.visible = true
+
+
+func _read_saved_setting(key: String, fallback: float) -> float:
+	var config := ConfigFile.new()
+	if config.load("user://space_repair.cfg") == OK:
+		return float(config.get_value("settings", key, fallback))
+	return fallback
+
+
+func _save_pause_setting(key: String, value: float) -> void:
+	var config := ConfigFile.new()
+	config.load("user://space_repair.cfg")
+	config.set_value("settings", key, value)
+	config.save("user://space_repair.cfg")
+
+
+func _on_pause_volume_changed(value: float) -> void:
+	var bus_index := AudioServer.get_bus_index("Master")
+	if bus_index >= 0:
+		AudioServer.set_bus_volume_linear(bus_index, value)
+	_save_pause_setting("master_volume", value)
+	_update_pause_volume_label(value)
+
+
+func _on_pause_sensitivity_changed(value: float) -> void:
+	look_sensitivity = value
+	_save_pause_setting("look_sensitivity", value)
+	_update_pause_sensitivity_label(value)
+
+
+func _update_pause_volume_label(value: float) -> void:
+	if is_instance_valid(pause_volume_label):
+		pause_volume_label.text = "OUTPUT: %d%%" % roundi(value * 100.0)
+
+
+func _update_pause_sensitivity_label(value: float) -> void:
+	if is_instance_valid(pause_sensitivity_label):
+		pause_sensitivity_label.text = "INPUT RESPONSE: %.3f" % value
 
 func _toggle_pov() -> void:
 	if not camera_pivot.has_method("toggle_pov"):
