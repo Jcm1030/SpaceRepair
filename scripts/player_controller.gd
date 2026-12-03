@@ -31,6 +31,7 @@ var pause_sensitivity_label: Label
 var is_pause_settings_open: bool = false
 var mission_complete_overlay: ColorRect
 var mission_completed: bool = false
+var terminal_overlay: ColorRect
 
 
 func _ready() -> void:
@@ -134,6 +135,7 @@ func _build_interaction_ui() -> void:
 	layer.add_child(pov_button)
 	_build_pause_ui(layer)
 	_build_mission_complete_ui(layer)
+	_build_terminal_ui(layer)
 
 
 func _build_pause_ui(layer: CanvasLayer) -> void:
@@ -286,6 +288,66 @@ func _build_mission_complete_ui(layer: CanvasLayer) -> void:
 
 	_add_pause_button(content, "REPLAY MISSION", _restart_mission)
 	_add_pause_button(content, "RETURN TO MAIN MENU", _return_to_main_menu)
+
+
+
+func _build_terminal_ui(layer: CanvasLayer) -> void:
+	terminal_overlay = ColorRect.new()
+	terminal_overlay.name = "EngineeringTerminalOverlay"
+	terminal_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	terminal_overlay.color = Color(0.005, 0.012, 0.022, 0.88)
+	terminal_overlay.visible = false
+	terminal_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(terminal_overlay)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-360.0, -220.0)
+	panel.custom_minimum_size = Vector2(720.0, 440.0)
+	panel.add_theme_stylebox_override("panel", _pause_panel_style())
+	terminal_overlay.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	panel.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 14)
+	margin.add_child(content)
+
+	var eyebrow := Label.new()
+	eyebrow.text = "AURORA-7 // ENGINEERING ARCHIVE"
+	eyebrow.add_theme_color_override("font_color", Color("#36D6F2"))
+	eyebrow.add_theme_font_size_override("font_size", 12)
+	content.add_child(eyebrow)
+
+	var heading := Label.new()
+	heading.text = "DIAGNOSTIC RECORD 001"
+	heading.add_theme_color_override("font_color", Color("#E8F0F5"))
+	heading.add_theme_font_size_override("font_size", 25)
+	content.add_child(heading)
+
+	var report := Label.new()
+	report.text = "LAST SYSTEM REPORT // 2189.10.14\n\nPower grid failure detected across multiple decks. Life-support reserves are falling. Crew network connection: unavailable.\n\nAn unidentified signal was detected beyond the outer colonies shortly before the incident. Command ordered all nonessential personnel to remain in their assigned sections.\n\nNOTICE: Engineering access to the command deck has been restricted by ORPHEUS."
+	report.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	report.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	report.add_theme_color_override("font_color", Color("#B9C9D4"))
+	report.add_theme_font_size_override("font_size", 16)
+	content.add_child(report)
+
+	var close_button := Button.new()
+	close_button.text = "CLOSE RECORD"
+	close_button.custom_minimum_size = Vector2(0.0, 48.0)
+	close_button.pressed.connect(_close_terminal)
+	content.add_child(close_button)
+
+
+func _close_terminal() -> void:
+	terminal_overlay.visible = false
+	get_tree().paused = false
 
 
 func _show_mission_complete() -> void:
@@ -453,6 +515,9 @@ func _interact() -> void:
 			_update_hud()
 		else:
 			prompt_label.text = "TOOLKIT ALREADY COLLECTED"
+	elif kind == "terminal":
+		terminal_overlay.visible = true
+		get_tree().paused = true
 	elif kind == "station":
 		if not inventory.has("Repair Toolkit"):
 			prompt_label.text = "REPAIR TOOLKIT REQUIRED\nSearch the engineering deck for the tool cabinet."
