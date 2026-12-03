@@ -18,6 +18,7 @@ var prompt_label: Label
 var prompt_panel: PanelContainer
 var interact_button: Button
 var status_label: Label
+var objective_label: Label
 var pov_button: Button
 var pause_overlay: ColorRect
 var pause_panel: PanelContainer
@@ -112,12 +113,19 @@ func _build_interaction_ui() -> void:
 	layer.add_child(interact_button)
 
 	status_label = Label.new()
-	status_label.position = Vector2(24.0, 22.0)
+	status_label.position = Vector2(24.0, 18.0)
 	status_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(status_label)
 
+	objective_label = Label.new()
+	objective_label.position = Vector2(24.0, 46.0)
+	objective_label.add_theme_font_size_override("font_size", 15)
+	objective_label.add_theme_color_override("font_color", Color("#36D6F2"))
+	objective_label.text = "OBJECTIVE: LOCATE REPAIR TOOLKIT"
+	layer.add_child(objective_label)
+
 	pov_button = Button.new()
-	pov_button.text = "POV: THIRD"
+	pov_button.text = "POV: FIRST"
 	pov_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	pov_button.position = Vector2(-172.0, 22.0)
 	pov_button.custom_minimum_size = Vector2(150.0, 54.0)
@@ -481,6 +489,20 @@ func _update_hud() -> void:
 		total_systems,
 		tool_count
 	]
+
+	if not inventory.has("Repair Toolkit"):
+		objective_label.text = "OBJECTIVE: LOCATE THE REPAIR TOOLKIT"
+	elif total_systems > 0 and repaired_systems < total_systems:
+		var next_station_title := "DAMAGED SHIP SYSTEM"
+		for station in get_tree().get_nodes_in_group("repair_station"):
+			if int(station.get_meta("repair_progress", 0)) < 100:
+				next_station_title = str(station.get_meta("interaction_title", next_station_title))
+				next_station_title = next_station_title.replace("\\n", " ").replace("\n", " ")
+				break
+		objective_label.text = "OBJECTIVE: RESTORE " + next_station_title
+	else:
+		objective_label.text = "OBJECTIVE COMPLETE: ENGINEERING DECK SECURED"
+
 	if total_systems > 0 and repaired_systems == total_systems:
 		status_label.text += "  |  DECK SECURED"
 		if inventory.has("Repair Toolkit"):
