@@ -37,6 +37,8 @@ var terminal_page_label: Label
 var terminal_previous_button: Button
 var terminal_next_button: Button
 var terminal_record_index: int = 0
+var first_person_arms: Node3D
+var arm_sway_time: float = 0.0
 
 
 func _ready() -> void:
@@ -45,8 +47,86 @@ func _ready() -> void:
 	if settings.load("user://space_repair.cfg") == OK:
 		look_sensitivity = float(settings.get_value("settings", "look_sensitivity", look_sensitivity))
 	camera_pivot.rotation.x = camera_pitch
+	_build_first_person_arms()
+	camera_pivot.set_pov(true)
 	_build_interaction_ui()
 	_update_hud()
+
+
+func _build_first_person_arms() -> void:
+	first_person_arms = Node3D.new()
+	first_person_arms.name = "FirstPersonArms"
+	camera.add_child(first_person_arms)
+
+	var sleeve_material := StandardMaterial3D.new()
+	sleeve_material.albedo_color = Color("#263746")
+	sleeve_material.metallic = 0.18
+	sleeve_material.roughness = 0.72
+	var armor_material := StandardMaterial3D.new()
+	armor_material.albedo_color = Color("#A8B8C2")
+	armor_material.metallic = 0.62
+	armor_material.roughness = 0.34
+	var glove_material := StandardMaterial3D.new()
+	glove_material.albedo_color = Color("#18232B")
+	glove_material.roughness = 0.78
+	var accent_material := StandardMaterial3D.new()
+	accent_material.albedo_color = Color("#E18A32")
+	accent_material.emission_enabled = true
+	accent_material.emission = Color("#FF8A24")
+	accent_material.emission_energy_multiplier = 0.55
+
+	for side in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		arm.name = "LeftForearm" if side < 0.0 else "RightForearm"
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.085
+		arm_mesh.height = 0.58
+		arm_mesh.radial_segments = 8
+		arm_mesh.rings = 4
+		arm.mesh = arm_mesh
+		arm.material_override = sleeve_material
+		arm.position = Vector3(side * 0.31, -0.39, -0.67)
+		arm.rotation.z = side * -0.16
+		first_person_arms.add_child(arm)
+
+		var cuff := MeshInstance3D.new()
+		cuff.name = "WristArmor"
+		var cuff_mesh := BoxMesh.new()
+		cuff_mesh.size = Vector3(0.19, 0.075, 0.16)
+		cuff.mesh = cuff_mesh
+		cuff.material_override = armor_material
+		cuff.position = Vector3(side * 0.34, -0.62, -0.77)
+		first_person_arms.add_child(cuff)
+
+		var glove := MeshInstance3D.new()
+		glove.name = "Glove"
+		var glove_mesh := SphereMesh.new()
+		glove_mesh.radius = 0.095
+		glove_mesh.height = 0.19
+		glove_mesh.radial_segments = 10
+		glove_mesh.rings = 5
+		glove.mesh = glove_mesh
+		glove.material_override = glove_material
+		glove.position = Vector3(side * 0.35, -0.7, -0.79)
+		first_person_arms.add_child(glove)
+
+		var status := MeshInstance3D.new()
+		status.name = "SuitStatus"
+		var status_mesh := BoxMesh.new()
+		status_mesh.size = Vector3(0.055, 0.025, 0.012)
+		status.mesh = status_mesh
+		status.material_override = accent_material
+		status.position = Vector3(side * 0.34, -0.625, -0.855)
+		first_person_arms.add_child(status)
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(first_person_arms):
+		return
+	if camera_pivot.has_method("is_first_person_active") and camera_pivot.is_first_person_active():
+		arm_sway_time += delta * (5.0 if Vector2(velocity.x, velocity.z).length() > 0.15 else 1.5)
+		var movement_amount := clampf(Vector2(velocity.x, velocity.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
+		first_person_arms.position = Vector3(0.0, sin(arm_sway_time) * 0.012 * movement_amount, 0.0)
 
 
 func _physics_process(delta: float) -> void:
