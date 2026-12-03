@@ -23,6 +23,9 @@ var pov_button: Button
 
 func _ready() -> void:
 	mobile_controls = get_tree().current_scene.get_node_or_null("MobileControls")
+	var settings := ConfigFile.new()
+	if settings.load("user://space_repair.cfg") == OK:
+		look_sensitivity = float(settings.get_value("settings", "look_sensitivity", look_sensitivity))
 	camera_pivot.rotation.x = camera_pitch
 	_build_interaction_ui()
 	_update_hud()
