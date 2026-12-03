@@ -77,7 +77,7 @@ func _build_interaction_ui() -> void:
 	prompt_panel = PanelContainer.new()
 	prompt_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	prompt_panel.position = Vector2(-190.0, 28.0)
-	prompt_panel.custom_minimum_size = Vector2(380.0, 70.0)
+	prompt_panel.custom_minimum_size = Vector2(380.0, 96.0)
 	prompt_panel.visible = false
 	layer.add_child(prompt_panel)
 
@@ -171,7 +171,8 @@ func _interact() -> void:
 			prompt_label.text = "SYSTEM RESTORED\nThis station is fully operational."
 			return
 
-		progress = mini(progress + repair_step, 100)
+		var station_step := int(current_target.get_meta("repair_step", repair_step))
+		progress = mini(progress + maxi(station_step, 1), 100)
 		current_target.set_meta("repair_progress", progress)
 		var station := str(current_target.get_meta("interaction_title", "SYSTEM"))
 		if progress >= 100:
