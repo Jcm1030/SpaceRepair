@@ -39,6 +39,8 @@ var terminal_next_button: Button
 var terminal_record_index: int = 0
 var first_person_arms: Node3D
 var arm_sway_time: float = 0.0
+var arm_action_timer: float = 0.0
+const ARM_ACTION_DURATION: float = 0.42
 
 
 func _ready() -> void:
@@ -127,6 +129,11 @@ func _process(delta: float) -> void:
 		arm_sway_time += delta * (5.0 if Vector2(velocity.x, velocity.z).length() > 0.15 else 1.5)
 		var movement_amount := clampf(Vector2(velocity.x, velocity.z).length() / maxf(move_speed, 0.1), 0.0, 1.0)
 		first_person_arms.position = Vector3(0.0, sin(arm_sway_time) * 0.012 * movement_amount, 0.0)
+		if arm_action_timer > 0.0:
+			arm_action_timer = maxf(arm_action_timer - delta, 0.0)
+		var action_progress := 1.0 - arm_action_timer / ARM_ACTION_DURATION
+		var action_motion := sin(action_progress * PI) * 0.24 if arm_action_timer > 0.0 else 0.0
+		first_person_arms.rotation.x = -action_motion
 
 
 func _physics_process(delta: float) -> void:
@@ -655,6 +662,7 @@ func _update_interaction_target() -> void:
 func _interact() -> void:
 	if not is_instance_valid(current_target):
 		return
+	arm_action_timer = ARM_ACTION_DURATION
 
 	var kind := str(current_target.get_meta("interaction_kind", ""))
 	if kind == "tool":
