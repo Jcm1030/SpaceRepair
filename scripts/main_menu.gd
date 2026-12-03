@@ -229,6 +229,7 @@ func _build_settings_panel(parent: Control) -> void:
 	master_volume_slider.value = _load_setting("master_volume", 0.8)
 	master_volume_slider.value_changed.connect(_on_volume_changed)
 	box.add_child(master_volume_slider)
+	_on_volume_changed(master_volume_slider.value)
 
 	volume_value_label = Label.new()
 	box.add_child(volume_value_label)
