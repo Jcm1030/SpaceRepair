@@ -78,18 +78,23 @@ func _build_first_person_arms() -> void:
 	accent_material.emission_energy_multiplier = 0.55
 
 	for side in [-1.0, 1.0]:
+		var arm_pivot := Node3D.new()
+		arm_pivot.name = "LeftArmPivot" if side < 0.0 else "RightArmPivot"
+		arm_pivot.position = Vector3(side * 0.31, -0.39, -0.67)
+		first_person_arms.add_child(arm_pivot)
+
 		var arm := MeshInstance3D.new()
-		arm.name = "LeftForearm" if side < 0.0 else "RightForearm"
+		arm.name = "Forearm"
 		var arm_mesh := CapsuleMesh.new()
 		arm_mesh.radius = 0.085
 		arm_mesh.height = 0.58
-		arm_mesh.radial_segments = 8
-		arm_mesh.rings = 4
+		arm_mesh.radial_segments = 10
+		arm_mesh.rings = 5
 		arm.mesh = arm_mesh
 		arm.material_override = sleeve_material
-		arm.position = Vector3(side * 0.31, -0.39, -0.67)
+		arm.position = Vector3(0.0, -0.12, 0.0)
 		arm.rotation.z = side * -0.16
-		first_person_arms.add_child(arm)
+		arm_pivot.add_child(arm)
 
 		var cuff := MeshInstance3D.new()
 		cuff.name = "WristArmor"
@@ -97,11 +102,11 @@ func _build_first_person_arms() -> void:
 		cuff_mesh.size = Vector3(0.19, 0.075, 0.16)
 		cuff.mesh = cuff_mesh
 		cuff.material_override = armor_material
-		cuff.position = Vector3(side * 0.34, -0.62, -0.77)
-		first_person_arms.add_child(cuff)
+		cuff.position = Vector3(0.0, -0.35, -0.10)
+		arm_pivot.add_child(cuff)
 
 		var glove := MeshInstance3D.new()
-		glove.name = "Glove"
+		glove.name = "GlovePalm"
 		var glove_mesh := SphereMesh.new()
 		glove_mesh.radius = 0.095
 		glove_mesh.height = 0.19
@@ -109,8 +114,21 @@ func _build_first_person_arms() -> void:
 		glove_mesh.rings = 5
 		glove.mesh = glove_mesh
 		glove.material_override = glove_material
-		glove.position = Vector3(side * 0.35, -0.7, -0.79)
-		first_person_arms.add_child(glove)
+		glove.position = Vector3(0.0, -0.45, -0.12)
+		arm_pivot.add_child(glove)
+
+		for finger in range(4):
+			var finger_mesh := MeshInstance3D.new()
+			finger_mesh.name = "GloveFinger_%d" % finger
+			var finger_shape := CapsuleMesh.new()
+			finger_shape.radius = 0.018
+			finger_shape.height = 0.085
+			finger_shape.radial_segments = 6
+			finger_shape.rings = 3
+			finger_mesh.mesh = finger_shape
+			finger_mesh.material_override = glove_material
+			finger_mesh.position = Vector3((float(finger) - 1.5) * 0.038, -0.52, -0.18)
+			arm_pivot.add_child(finger_mesh)
 
 		var status := MeshInstance3D.new()
 		status.name = "SuitStatus"
@@ -118,8 +136,8 @@ func _build_first_person_arms() -> void:
 		status_mesh.size = Vector3(0.055, 0.025, 0.012)
 		status.mesh = status_mesh
 		status.material_override = accent_material
-		status.position = Vector3(side * 0.34, -0.625, -0.855)
-		first_person_arms.add_child(status)
+		status.position = Vector3(0.0, -0.36, -0.19)
+		arm_pivot.add_child(status)
 
 
 func _process(delta: float) -> void:
@@ -133,7 +151,15 @@ func _process(delta: float) -> void:
 		first_person_arms.position = Vector3(0.0, sin(arm_sway_time) * 0.012 * movement_amount, 0.0)
 		var action_progress := 1.0 - arm_action_timer / ARM_ACTION_DURATION
 		var action_motion := sin(action_progress * PI) * 0.24 if arm_action_timer > 0.0 else 0.0
-		first_person_arms.rotation.x = -action_motion
+		var gait := sin(arm_sway_time) * movement_amount
+		var left_arm := first_person_arms.get_node_or_null("LeftArmPivot") as Node3D
+		var right_arm := first_person_arms.get_node_or_null("RightArmPivot") as Node3D
+		if is_instance_valid(left_arm):
+			left_arm.rotation.x = -action_motion - gait * 0.035
+			left_arm.rotation.z = -0.025 - gait * 0.045
+		if is_instance_valid(right_arm):
+			right_arm.rotation.x = -action_motion + gait * 0.035
+			right_arm.rotation.z = 0.025 + gait * 0.045
 
 
 func _physics_process(delta: float) -> void:
