@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
 [ext_resource type="PackedScene" path="res://scenes/engineering_deck.tscn" id="2_deck"]
+[ext_resource type="PackedScene" path="res://scenes/engineer_character.tscn" id="3_engineer"]
 
 [sub_resource type="Environment" id="Environment_menu"]
 background_mode = 1
@@ -34,6 +35,9 @@ position = Vector3(0, -0.16, 0)
 mesh = SubResource("BoxMesh_menu_floor")
 
 [node name="EngineeringDeck" parent="." instance=ExtResource("2_deck")]
+
+[node name="MenuEngineer" parent="." instance=ExtResource("3_engineer")]
+position = Vector3(2.8, 0.0, 0.0)
 
 [node name="Camera3D" type="Camera3D" parent="."]
 current = true
