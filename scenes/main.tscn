@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
 [ext_resource type="Script" uid="uid://bqvcv8guscifb" path="res://scripts/mobile_controls.gd" id="2_controls"]
 [ext_resource type="PackedScene" path="res://scenes/engineering_deck.tscn" id="3_deck"]
+[ext_resource type="Script" path="res://scripts/orpheus_intro.gd" id="4_orpheus"]
 
 [sub_resource type="Environment" id="Environment_space"]
 background_mode = 1
@@ -45,3 +46,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
 layout_mode = 3
 anchors_preset = 0
 script = ExtResource("2_controls")
+
+[node name="OrpheusIntro" type="CanvasLayer" parent="."]
+script = ExtResource("4_orpheus")
