@@ -83,9 +83,9 @@ func _add_sphere(node_name: String, radius: float, position: Vector3, material: 
 func _build_body() -> void:
 	# Torso and life-support harness.
 	_add_capsule("SuitTorso", 0.255, 0.72, Vector3(0.0, 1.13, 0.0), suit_material)
-	_add_box("ChestArmor", Vector3(0.43, 0.34, 0.12), Vector3(0.0, 1.28, -0.205), armor_material)
-	_add_box("ChestIDPlate", Vector3(0.18, 0.085, 0.025), Vector3(0.0, 1.37, -0.274), dark_material)
-	_add_box("ChestStatusLight", Vector3(0.055, 0.025, 0.018), Vector3(0.0, 1.37, -0.292), accent_material)
+	_add_box("ChestArmor", Vector3(0.43, 0.34, 0.12), Vector3(0.0, 1.28, 0.205), armor_material)
+	_add_box("ChestIDPlate", Vector3(0.18, 0.085, 0.025), Vector3(0.0, 1.37, 0.274), dark_material)
+	_add_box("ChestStatusLight", Vector3(0.055, 0.025, 0.018), Vector3(0.0, 1.37, 0.292), accent_material)
 	_add_box("UtilityHarness", Vector3(0.5, 0.07, 0.29), Vector3(0.0, 0.91, 0.0), dark_material)
 
 	# Shoulder armor and articulated arms.
@@ -98,8 +98,8 @@ func _build_body() -> void:
 
 	# Helmet, dark faceplate, and orange identification stripe.
 	_add_sphere("Helmet", 0.205, Vector3(0.0, 1.66, 0.0), armor_material)
-	_add_box("HelmetVisor", Vector3(0.29, 0.145, 0.045), Vector3(0.0, 1.665, -0.176), visor_material)
-	_add_box("HelmetStripe", Vector3(0.055, 0.12, 0.018), Vector3(0.0, 1.665, -0.202), accent_material)
+	_add_box("HelmetVisor", Vector3(0.29, 0.145, 0.045), Vector3(0.0, 1.665, 0.176), visor_material)
+	_add_box("HelmetStripe", Vector3(0.055, 0.12, 0.018), Vector3(0.0, 1.665, 0.202), accent_material)
 
 	# Leg sections and reinforced boots.
 	_add_capsule("LeftLeg", 0.125, 0.72, Vector3(-0.145, 0.43, 0.0), suit_material)
