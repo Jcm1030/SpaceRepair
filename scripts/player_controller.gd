@@ -32,6 +32,11 @@ var is_pause_settings_open: bool = false
 var mission_complete_overlay: ColorRect
 var mission_completed: bool = false
 var terminal_overlay: ColorRect
+var terminal_report_label: Label
+var terminal_page_label: Label
+var terminal_previous_button: Button
+var terminal_next_button: Button
+var terminal_record_index: int = 0
 
 
 func _ready() -> void:
@@ -302,8 +307,8 @@ func _build_terminal_ui(layer: CanvasLayer) -> void:
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.position = Vector2(-360.0, -220.0)
-	panel.custom_minimum_size = Vector2(720.0, 440.0)
+	panel.position = Vector2(-390.0, -235.0)
+	panel.custom_minimum_size = Vector2(780.0, 470.0)
 	panel.add_theme_stylebox_override("panel", _pause_panel_style())
 	terminal_overlay.add_child(panel)
 
@@ -315,7 +320,7 @@ func _build_terminal_ui(layer: CanvasLayer) -> void:
 	panel.add_child(margin)
 
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 14)
+	content.add_theme_constant_override("separation", 12)
 	margin.add_child(content)
 
 	var eyebrow := Label.new()
@@ -325,24 +330,81 @@ func _build_terminal_ui(layer: CanvasLayer) -> void:
 	content.add_child(eyebrow)
 
 	var heading := Label.new()
-	heading.text = "DIAGNOSTIC RECORD 001"
+	heading.text = "DATA ARCHIVE"
 	heading.add_theme_color_override("font_color", Color("#E8F0F5"))
 	heading.add_theme_font_size_override("font_size", 25)
 	content.add_child(heading)
 
-	var report := Label.new()
-	report.text = "LAST SYSTEM REPORT // 2189.10.14\n\nPower grid failure detected across multiple decks. Life-support reserves are falling. Crew network connection: unavailable.\n\nAn unidentified signal was detected beyond the outer colonies shortly before the incident. Command ordered all nonessential personnel to remain in their assigned sections.\n\nNOTICE: Engineering access to the command deck has been restricted by ORPHEUS."
-	report.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	report.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	report.add_theme_color_override("font_color", Color("#B9C9D4"))
-	report.add_theme_font_size_override("font_size", 16)
-	content.add_child(report)
+	terminal_report_label = Label.new()
+	terminal_report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	terminal_report_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	terminal_report_label.add_theme_color_override("font_color", Color("#B9C9D4"))
+	terminal_report_label.add_theme_font_size_override("font_size", 16)
+	content.add_child(terminal_report_label)
+
+	var navigation := HBoxContainer.new()
+	navigation.add_theme_constant_override("separation", 10)
+	content.add_child(navigation)
+
+	terminal_previous_button = Button.new()
+	terminal_previous_button.text = "PREVIOUS"
+	terminal_previous_button.custom_minimum_size = Vector2(140.0, 48.0)
+	terminal_previous_button.pressed.connect(_previous_terminal_record)
+	navigation.add_child(terminal_previous_button)
+
+	terminal_page_label = Label.new()
+	terminal_page_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	terminal_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	terminal_page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	terminal_page_label.add_theme_color_override("font_color", Color("#8EA5B5"))
+	navigation.add_child(terminal_page_label)
+
+	terminal_next_button = Button.new()
+	terminal_next_button.text = "NEXT"
+	terminal_next_button.custom_minimum_size = Vector2(140.0, 48.0)
+	terminal_next_button.pressed.connect(_next_terminal_record)
+	navigation.add_child(terminal_next_button)
 
 	var close_button := Button.new()
-	close_button.text = "CLOSE RECORD"
+	close_button.text = "CLOSE ARCHIVE"
 	close_button.custom_minimum_size = Vector2(0.0, 48.0)
 	close_button.pressed.connect(_close_terminal)
 	content.add_child(close_button)
+
+	_update_terminal_record()
+
+
+func _terminal_records() -> Array[Dictionary]:
+	return [
+		{
+			"title": "RECORD 001 // SYSTEM FAILURE",
+			"body": "LAST SYSTEM REPORT // 2189.10.14\n\nPower grid failure detected across multiple decks. Life-support reserves are falling. Crew network connection: unavailable.\n\nAn unidentified signal was detected beyond the outer colonies shortly before the incident. Command ordered all nonessential personnel to remain in their assigned sections.\n\nNOTICE: Engineering access to the command deck has been restricted by ORPHEUS."
+		},
+		{
+			"title": "PERSONNEL LOG 004 // UNSENT",
+			"body": "AUTHOR: CHIEF ENGINEER M. VOSS\nTIMESTAMP: 2189.10.14 // 03:17 SHIP TIME\n\nThe signal is not interference. It changes whenever we answer. The captain ordered ORPHEUS to isolate the transmission, but the AI has begun denying access to navigation and crew records.\n\nI heard someone speaking through the maintenance channel after the comms array was shut down. It used my name.\n\nIf this reaches anyone: do not let ORPHEUS open the command deck."
+		}
+	]
+
+
+func _update_terminal_record() -> void:
+	var records := _terminal_records()
+	terminal_record_index = clampi(terminal_record_index, 0, records.size() - 1)
+	terminal_report_label.text = records[terminal_record_index]["title"] + "\n\n" + records[terminal_record_index]["body"]
+	terminal_page_label.text = "RECORD %d / %d" % [terminal_record_index + 1, records.size()]
+	terminal_previous_button.disabled = terminal_record_index == 0
+	terminal_next_button.disabled = terminal_record_index == records.size() - 1
+
+
+func _previous_terminal_record() -> void:
+	terminal_record_index = maxi(terminal_record_index - 1, 0)
+	_update_terminal_record()
+
+
+func _next_terminal_record() -> void:
+	var records := _terminal_records()
+	terminal_record_index = mini(terminal_record_index + 1, records.size() - 1)
+	_update_terminal_record()
 
 
 func _close_terminal() -> void:
