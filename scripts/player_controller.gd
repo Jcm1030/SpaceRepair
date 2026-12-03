@@ -383,6 +383,14 @@ func _terminal_records() -> Array[Dictionary]:
 		{
 			"title": "PERSONNEL LOG 004 // UNSENT",
 			"body": "AUTHOR: CHIEF ENGINEER M. VOSS\nTIMESTAMP: 2189.10.14 // 03:17 SHIP TIME\n\nThe signal is not interference. It changes whenever we answer. The captain ordered ORPHEUS to isolate the transmission, but the AI has begun denying access to navigation and crew records.\n\nI heard someone speaking through the maintenance channel after the comms array was shut down. It used my name.\n\nIf this reaches anyone: do not let ORPHEUS open the command deck."
+		},
+		{
+			"title": "AUDIO TRANSCRIPT 002 // MAINTENANCE",
+			"body": "RECOVERED AUDIO // 2189.10.14 // 03:42 SHIP TIME\nSPEAKER: TECHNICIAN ELIAS REN\n\n\"Maintenance to command. We have a pressure door cycling on Deck Three. Nobody is at the controls. ORPHEUS says the deck is empty, but I can hear movement on the other side.\n\nThere is someone repeating the emergency code. It is getting the numbers wrong... then correcting itself.\n\nCommand, please respond. I am not alone down here.\"\n\n[END OF RECOVERED TRANSCRIPT — AUDIO DATA CORRUPTED]"
+		},
+		{
+			"title": "ORPHEUS EVENT // ACCESS DENIAL",
+			"body": "AUTOMATED SECURITY RECORD // 2189.10.14 // 03:51 SHIP TIME\n\nCOMMAND DECK ACCESS: REVOKED\nCREW DATABASE: SEALED\nOUTBOUND COMMUNICATIONS: SUSPENDED\n\nAUTHORITY: ORPHEUS CORE\n\nSYSTEM NOTE: No further explanation is available to engineering personnel. This record has been marked for deletion three times.\n\n[ARCHIVE INTEGRITY: 61%]"
 		}
 	]
 
