@@ -12,6 +12,8 @@ extends Node3D
 
 var is_first_person: bool = true
 var body_mesh: MeshInstance3D
+var body_character: Node3D
+var first_person_arms: Node3D
 
 
 func _ready() -> void:
@@ -22,6 +24,8 @@ func _ready() -> void:
 	camera.rotation = Vector3.ZERO
 	camera.current = true
 	body_mesh = get_parent().get_node_or_null("BodyMesh") as MeshInstance3D
+	body_character = get_parent().get_node_or_null("EngineerCharacter") as Node3D
+	first_person_arms = camera.get_node_or_null("FirstPersonArms") as Node3D
 	_update_body_visibility()
 
 
@@ -43,5 +47,10 @@ func is_first_person_active() -> bool:
 
 
 func _update_body_visibility() -> void:
+	# The capsule is only a collision-era placeholder; show the detailed suit model.
 	if is_instance_valid(body_mesh):
-		body_mesh.visible = not is_first_person
+		body_mesh.visible = false
+	if is_instance_valid(body_character):
+		body_character.visible = not is_first_person
+	if is_instance_valid(first_person_arms):
+		first_person_arms.visible = is_first_person
