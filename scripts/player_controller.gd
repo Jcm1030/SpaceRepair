@@ -5,6 +5,7 @@ extends CharacterBody3D
 @export var gravity: float = 18.0
 @export var look_sensitivity: float = 0.006
 @export var interaction_distance: float = 3.2
+@export_range(1, 100, 1) var repair_step: int = 25
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
@@ -24,26 +25,38 @@ func _ready() -> void:
 	mobile_controls = get_tree().current_scene.get_node_or_null("MobileControls")
 	camera_pivot.rotation.x = camera_pitch
 	_build_interaction_ui()
+	_update_hud()
 
 
 func _physics_process(delta: float) -> void:
 	var move_input := Vector2.ZERO
 	var look_delta := Vector2.ZERO
+
 	if mobile_controls and mobile_controls.has_method("get_move_vector"):
 		move_input = mobile_controls.get_move_vector()
+		# Convert the joystick's positive-up value to Input.get_vector() convention.
+		move_input.y = -move_input.y
 		look_delta = mobile_controls.consume_look_delta()
 	else:
 		move_input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 	camera_pivot.rotation.y -= look_delta.x * look_sensitivity
-	camera_pitch = clampf(camera_pitch - look_delta.y * look_sensitivity, -0.75, 0.25)
+	camera_pitch = clampf(camera_pitch + look_delta.y * look_sensitivity, -0.75, 0.25)
 	camera_pivot.rotation.x = camera_pitch
 
-	var yaw := camera_pivot.global_rotation.y
-	var forward := Vector3(sin(yaw), 0.0, -cos(yaw))
-	var right := Vector3(-forward.z, 0.0, forward.x)
-	# The joystick uses Vector2.up (negative Y) for forward movement.
-	var direction := (right * move_input.x + forward * move_input.y).normalized()
+	# Use the actual camera orientation. The SpringArm is rotated 180 degrees
+	# to place the camera behind the player, so CameraPivot's basis is not
+	# the same as the direction the camera is actually viewing.
+	var camera_basis := camera.global_transform.basis
+	var camera_forward := Vector3(-camera_basis.z.x, 0.0, -camera_basis.z.z).normalized()
+	var camera_right := Vector3(camera_basis.x.x, 0.0, camera_basis.x.z).normalized()
+
+	# Input.get_vector() returns negative Y for forward.
+	var direction := camera_right * move_input.x + camera_forward * -move_input.y
+
+	# Keep analog strength and prevent diagonal movement from being faster.
+	if direction.length_squared() > 1.0:
+		direction = direction.normalized()
 	var target_velocity := direction * move_speed
 	velocity.x = move_toward(velocity.x, target_velocity.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target_velocity.z, acceleration * delta)
@@ -63,7 +76,7 @@ func _build_interaction_ui() -> void:
 	prompt_panel = PanelContainer.new()
 	prompt_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	prompt_panel.position = Vector2(-190.0, 28.0)
-	prompt_panel.custom_minimum_size = Vector2(380.0, 70.0)
+	prompt_panel.custom_minimum_size = Vector2(380.0, 96.0)
 	prompt_panel.visible = false
 	layer.add_child(prompt_panel)
 
@@ -84,7 +97,6 @@ func _build_interaction_ui() -> void:
 	layer.add_child(interact_button)
 
 	status_label = Label.new()
-	status_label.text = "TOOLS: 0"
 	status_label.position = Vector2(24.0, 22.0)
 	status_label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(status_label)
@@ -122,26 +134,67 @@ func _update_interaction_target() -> void:
 	prompt_panel.visible = visible_target
 	interact_button.visible = visible_target
 	if visible_target:
-		prompt_label.text = "%s\n%s" % [
-			str(current_target.get_meta("interaction_title", "OBJECT")),
-			str(current_target.get_meta("interaction_description", ""))
-		]
+		var title := str(current_target.get_meta("interaction_title", "OBJECT"))
+		var description := str(current_target.get_meta("interaction_description", ""))
+		if str(current_target.get_meta("interaction_kind", "")) == "station":
+			var progress := int(current_target.get_meta("repair_progress", 0))
+			description += "\nIntegrity restored: %d%%" % progress
+			interact_button.text = "REPAIR" if progress < 100 else "RESTORED"
+			interact_button.disabled = progress >= 100
+		else:
+			interact_button.text = "INTERACT"
+			interact_button.disabled = false
+		prompt_label.text = "%s\n%s" % [title, description]
 
 
 func _interact() -> void:
 	if not is_instance_valid(current_target):
 		return
+
 	var kind := str(current_target.get_meta("interaction_kind", ""))
 	if kind == "tool":
 		if not inventory.has("Repair Toolkit"):
 			inventory.append("Repair Toolkit")
-			status_label.text = "TOOLS: 1  |  REPAIR KIT ACQUIRED"
 			current_target.set_meta("interaction_description", "Toolkit collected.")
+			prompt_label.text = "REPAIR TOOLKIT ACQUIRED\nFind a damaged system and begin repairs."
+			_update_hud()
 		else:
-			status_label.text = "REPAIR TOOLKIT ALREADY COLLECTED"
+			prompt_label.text = "TOOLKIT ALREADY COLLECTED"
 	elif kind == "station":
+		if not inventory.has("Repair Toolkit"):
+			prompt_label.text = "REPAIR TOOLKIT REQUIRED\nSearch the engineering deck for the tool cabinet."
+			return
+
+		var progress := int(current_target.get_meta("repair_progress", 0))
+		if progress >= 100:
+			prompt_label.text = "SYSTEM RESTORED\nThis station is fully operational."
+			return
+
+		var station_step := int(current_target.get_meta("repair_step", repair_step))
+		progress = mini(progress + maxi(station_step, 1), 100)
+		current_target.set_meta("repair_progress", progress)
 		var station := str(current_target.get_meta("interaction_title", "SYSTEM"))
-		if inventory.has("Repair Toolkit"):
-			status_label.text = "INSPECTED: %s  |  TOOLKIT READY" % station
+		if progress >= 100:
+			current_target.set_meta("interaction_description", "System restored and operational.")
+			prompt_label.text = "%s RESTORED\nRepair complete. Move to the next system." % station
 		else:
-			status_label.text = "INSPECTED: %s  |  FIND THE TOOLKIT FIRST"
+			prompt_label.text = "REPAIRING: %s\nSystem integrity: %d%%" % [station, progress]
+		_update_hud()
+		_update_interaction_target()
+
+
+func _update_hud() -> void:
+	var repaired_systems := 0
+	var total_systems := 0
+	for station in get_tree().get_nodes_in_group("repair_station"):
+		total_systems += 1
+		if int(station.get_meta("repair_progress", 0)) >= 100:
+			repaired_systems += 1
+	var tool_count := 1 if inventory.has("Repair Toolkit") else 0
+	status_label.text = "SYSTEMS: %d/%d  |  TOOLS: %d" % [
+		repaired_systems,
+		total_systems,
+		tool_count
+	]
+	if total_systems > 0 and repaired_systems == total_systems:
+		status_label.text += "  |  DECK SECURED"

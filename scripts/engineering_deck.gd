@@ -141,9 +141,12 @@ func _create_station(station_name: String, station_text: String, station_positio
 
 	var console_body := _add_box(station, "ConsoleBase", Vector3(1.75, 1.15, 0.82), Vector3(0.0, 0.58, 0.0), _wall_material, true)
 	console_body.add_to_group("interactable")
+	console_body.add_to_group("repair_station")
 	console_body.set_meta("interaction_title", station_text.replace("\\n", " "))
-	console_body.set_meta("interaction_description", "Inspect this damaged ship system.")
+	console_body.set_meta("interaction_description", "Repair this damaged ship system.")
 	console_body.set_meta("interaction_kind", "station")
+	console_body.set_meta("repair_progress", 0)
+	console_body.set_meta("repair_step", 25)
 	_add_box(station, "ConsoleFoot", Vector3(1.9, 0.12, 0.9), Vector3(0.0, 0.08, 0.0), _dark_material)
 	_add_box(station, "ConsoleScreen", Vector3(1.38, 0.72, 0.075), Vector3(0.0, 1.42, 0.405), _screen_material)
 	_add_box(station, "ConsoleAccent", Vector3(1.42, 0.055, 0.09), Vector3(0.0, 1.82, 0.405), accent_material)
@@ -172,7 +175,7 @@ func _create_station(station_name: String, station_text: String, station_positio
 
 func _build_repair_stations() -> void:
 	# Stations face inward toward the central walkway.
-	_create_station("ElectricalStation", "ELECTRICAL\nSYSTEM", Vector3(-7.75, 0.0, -2.25), PI / 2.0, Color(0.25, 0.8, 1.0), _cyan_material)
+	_create_station("ElectricalStation", "ELECTRICAL\\nSYSTEM", Vector3(-7.75, 0.0, -2.25), PI / 2.0, Color(0.25, 0.8, 1.0), _cyan_material)
 	_create_station("LifeSupportStation", "LIFE SUPPORT", Vector3(7.75, 0.0, -2.25), -PI / 2.0, Color(0.35, 1.0, 0.72), _cyan_material)
 	_create_station("EngineStation", "ENGINE CONTROL", Vector3(0.0, 0.0, -4.75), 0.0, Color(1.0, 0.58, 0.2), _amber_material)
 
