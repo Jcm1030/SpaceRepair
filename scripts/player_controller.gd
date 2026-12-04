@@ -903,6 +903,17 @@ func _interact() -> void:
 	elif kind == "terminal":
 		terminal_overlay.visible = true
 		get_tree().paused = true
+	elif kind == "door_control":
+		var door_controller: Node = current_target.get_meta("door_controller") as Node
+		if is_instance_valid(door_controller) and door_controller.has_method("toggle_door"):
+			door_controller.toggle_door()
+			var state_text := "OPEN" if bool(door_controller.get("is_open")) else "CLOSED"
+			current_target.set_meta("interaction_description", "Bulkhead status: %s. Interact to change it." % state_text)
+			prompt_label.text = "ENGINEERING BULKHEAD\nSTATUS: " + state_text
+		else:
+			prompt_label.text = "BULKHEAD CONTROL OFFLINE"
+	elif kind == "locked_door":
+		prompt_label.text = "ACCESS DENIED\nThis section remains sealed. Restore ship access in a later mission."
 	elif kind == "station":
 		if not inventory.has("Repair Toolkit"):
 			prompt_label.text = "REPAIR TOOLKIT REQUIRED\nSearch the engineering deck for the tool cabinet."
