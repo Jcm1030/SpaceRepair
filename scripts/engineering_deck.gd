@@ -25,6 +25,7 @@ func _ready() -> void:
 	_build_repair_stations()
 	_build_tool_cabinet()
 	_build_engineering_terminal()
+	_build_signal_trace_clue()
 
 
 func _create_materials() -> void:
@@ -237,6 +238,37 @@ func _build_tool_cabinet() -> void:
 	label.pixel_size = 0.004
 	cabinet.add_child(label)
 
+
+
+func _build_signal_trace_clue() -> void:
+	var clue := Node3D.new()
+	clue.name = "HiddenSignalTrace"
+	clue.position = Vector3(2.15, 0.42, -4.25)
+	clue.add_to_group("scan_clue")
+	clue.set_meta("scan_id", "eng_deck_signal_trace_01")
+	clue.set_meta("scan_title", "Unregistered Signal Trace")
+	clue.set_meta("scan_description", "A narrow-band pulse is leaking from a damaged service conduit. Its timing changes when the ship's internal network broadcasts, as if something is listening for a reply.")
+	clue.set_meta("scan_category", "SIGNAL EVIDENCE")
+	clue.set_meta("scan_hidden", true)
+	add_child(clue)
+
+	# The marker is deliberately subtle; it has no collision and is not highlighted
+	# until the scanner records the discovery.
+	var trace := MeshInstance3D.new()
+	trace.name = "TraceMarker"
+	var marker_mesh := SphereMesh.new()
+	marker_mesh.radius = 0.055
+	marker_mesh.height = 0.11
+	marker_mesh.radial_segments = 8
+	marker_mesh.rings = 4
+	trace.mesh = marker_mesh
+	var marker_material := StandardMaterial3D.new()
+	marker_material.albedo_color = Color("#173B49")
+	marker_material.emission_enabled = true
+	marker_material.emission = Color("#087F9D")
+	marker_material.emission_energy_multiplier = 0.12
+	trace.material_override = marker_material
+	clue.add_child(trace)
 
 
 func _build_engineering_terminal() -> void:
