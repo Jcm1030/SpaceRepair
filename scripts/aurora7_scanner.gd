@@ -15,12 +15,12 @@ func _ready() -> void:
 
 func scan(origin: Vector3, forward: Vector3, space_state: PhysicsDirectSpaceState3D, candidates: Array[Node]) -> Dictionary:
 	# A station is included only when the player's existing interaction ray targets it.
-	for candidate in candidates:
-		if is_instance_valid(candidate) and candidate.is_in_group("repair_station"):
-			var progress := clampi(int(candidate.get_meta("repair_progress", 0)), 0, 100)
-			var title := str(candidate.get_meta("interaction_title", "SHIP SYSTEM"))
+	for station_candidate in candidates:
+		if is_instance_valid(station_candidate) and station_candidate.is_in_group("repair_station"):
+			var progress := clampi(int(station_candidate.get_meta("repair_progress", 0)), 0, 100)
+			var station_title := str(station_candidate.get_meta("interaction_title", "SHIP SYSTEM"))
 			var condition := "OPERATIONAL" if progress >= 100 else "DAMAGED"
-			var repair_step := int(candidate.get_meta("repair_step", 25))
+			var repair_step := int(station_candidate.get_meta("repair_step", 25))
 			var requirement := "NO REPAIR REQUIRED" if progress >= 100 else "REPAIR CYCLE: +%d%%" % repair_step
 			return {
 				"type": "diagnostic",
@@ -33,16 +33,16 @@ func scan(origin: Vector3, forward: Vector3, space_state: PhysicsDirectSpaceStat
 		return {"type": "none", "message": "NO SCAN TARGET", "entry": {}}
 
 	var best_known: Dictionary = {}
-	for candidate in candidates:
-		if not is_instance_valid(candidate) or not candidate.is_in_group("scan_clue"):
+	for clue_candidate in candidates:
+		if not is_instance_valid(clue_candidate) or not clue_candidate.is_in_group("scan_clue"):
 			continue
-		if not candidate is Node3D:
+		if not (clue_candidate is Node3D):
 			continue
-		var clue_node := candidate as Node3D
-		var scan_id := str(candidate.get_meta("scan_id", "")).strip_edges()
-		var title := str(candidate.get_meta("scan_title", "")).strip_edges()
-		var description := str(candidate.get_meta("scan_description", "")).strip_edges()
-		var category := str(candidate.get_meta("scan_category", "CLUE")).strip_edges()
+		var clue_node := clue_candidate as Node3D
+		var scan_id := str(clue_candidate.get_meta("scan_id", "")).strip_edges()
+		var title := str(clue_candidate.get_meta("scan_title", "")).strip_edges()
+		var description := str(clue_candidate.get_meta("scan_description", "")).strip_edges()
+		var category := str(clue_candidate.get_meta("scan_category", "CLUE")).strip_edges()
 		if scan_id.is_empty() or title.is_empty() or description.is_empty():
 			continue
 		if not _is_in_scan_cone(origin, direction, clue_node.global_position):
@@ -119,7 +119,7 @@ func _load_discoveries() -> void:
 		return
 	for key in _config.get_section_keys("discoveries"):
 		var value: Variant = _config.get_value("discoveries", key, {})
-		if not value is Dictionary:
+		if not (value is Dictionary):
 			continue
 		var entry: Dictionary = value
 		var scan_id := str(entry.get("id", key)).strip_edges()
