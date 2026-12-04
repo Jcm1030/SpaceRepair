@@ -1,0 +1,151 @@
+extends Node
+class_name Aurora7Scanner
+
+const SCAN_RANGE: float = 10.0
+const HALF_CONE_ANGLE: float = deg_to_rad(45.0)
+const SAVE_PATH: String = "user://aurora7_investigation.cfg"
+
+var _config := ConfigFile.new()
+var _discoveries: Dictionary = {}
+
+
+func _ready() -> void:
+	_load_discoveries()
+
+
+func scan(origin: Vector3, forward: Vector3, space_state: PhysicsDirectSpaceState3D, candidates: Array[Node]) -> Dictionary:
+	# A station is included only when the player's existing interaction ray targets it.
+	for candidate in candidates:
+		if is_instance_valid(candidate) and candidate.is_in_group("repair_station"):
+			var progress := clampi(int(candidate.get_meta("repair_progress", 0)), 0, 100)
+			var title := str(candidate.get_meta("interaction_title", "SHIP SYSTEM"))
+			var condition := "OPERATIONAL" if progress >= 100 else "DAMAGED"
+			return {
+				"type": "diagnostic",
+				"message": "%s\n%s // INTEGRITY %d%%" % [title, condition, progress],
+				"entry": {}
+			}
+
+	var direction := forward.normalized()
+	if direction.is_zero_approx():
+		return {"type": "none", "message": "NO SCAN TARGET", "entry": {}}
+
+	var best_known: Dictionary = {}
+	for candidate in candidates:
+		if not is_instance_valid(candidate) or not candidate.is_in_group("scan_clue"):
+			continue
+		var scan_id := str(candidate.get_meta("scan_id", "")).strip_edges()
+		var title := str(candidate.get_meta("scan_title", "")).strip_edges()
+		var description := str(candidate.get_meta("scan_description", "")).strip_edges()
+		var category := str(candidate.get_meta("scan_category", "CLUE")).strip_edges()
+		if scan_id.is_empty() or title.is_empty() or description.is_empty():
+			continue
+		if not _is_in_scan_cone(origin, direction, candidate.global_position):
+			continue
+		if not _has_line_of_sight(origin, candidate, space_state):
+			continue
+
+		var entry := {
+			"id": scan_id,
+			"title": title,
+			"description": description,
+			"category": category
+		}
+		if has_discovery(scan_id):
+			if best_known.is_empty():
+				best_known = entry
+			continue
+
+		save_discovery(entry)
+		return {
+			"type": "new_discovery",
+			"message": "NEW %s DISCOVERED\n%s" % [category.to_upper(), title],
+			"entry": entry
+		}
+
+	if not best_known.is_empty():
+		return {
+			"type": "known_discovery",
+			"message": "RECORDED: %s" % str(best_known.get("title", "UNKNOWN")),
+			"entry": best_known
+		}
+	return {"type": "none", "message": "NO SCANNABLE SIGNATURE", "entry": {}}
+
+
+func get_discoveries() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for scan_id in _discoveries:
+		result.append((_discoveries[scan_id] as Dictionary).duplicate(true))
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("title", "")) < str(b.get("title", "")))
+	return result
+
+
+func has_discovery(scan_id: String) -> bool:
+	return _discoveries.has(scan_id)
+
+
+func save_discovery(entry: Dictionary) -> void:
+	var scan_id := str(entry.get("id", "")).strip_edges()
+	var title := str(entry.get("title", "")).strip_edges()
+	var description := str(entry.get("description", "")).strip_edges()
+	if scan_id.is_empty() or title.is_empty() or description.is_empty() or has_discovery(scan_id):
+		return
+	var stored := {
+		"id": scan_id,
+		"title": title,
+		"description": description,
+		"category": str(entry.get("category", "CLUE"))
+	}
+	_discoveries[scan_id] = stored
+	_config.set_value("discoveries", scan_id, stored)
+	var error := _config.save(SAVE_PATH)
+	if error != OK:
+		push_warning("AURORA-7 investigation log could not be saved: %s" % error_string(error))
+
+
+func _load_discoveries() -> void:
+	_discoveries.clear()
+	_config = ConfigFile.new()
+	if _config.load(SAVE_PATH) != OK:
+		return
+	if not _config.has_section("discoveries"):
+		return
+	for key in _config.get_section_keys("discoveries"):
+		var value: Variant = _config.get_value("discoveries", key, {})
+		if not value is Dictionary:
+			continue
+		var entry: Dictionary = value
+		var scan_id := str(entry.get("id", key)).strip_edges()
+		var title := str(entry.get("title", "")).strip_edges()
+		var description := str(entry.get("description", "")).strip_edges()
+		if scan_id.is_empty() or title.is_empty() or description.is_empty():
+			continue
+		_discoveries[scan_id] = {
+			"id": scan_id,
+			"title": title,
+			"description": description,
+			"category": str(entry.get("category", "CLUE"))
+		}
+
+
+func _is_in_scan_cone(origin: Vector3, direction: Vector3, target: Vector3) -> bool:
+	var offset := target - origin
+	var distance := offset.length()
+	if distance <= 0.05 or distance > SCAN_RANGE:
+		return false
+	return direction.dot(offset / distance) >= cos(HALF_CONE_ANGLE)
+
+
+func _has_line_of_sight(origin: Vector3, candidate: Node, space_state: PhysicsDirectSpaceState3D) -> bool:
+	var target := candidate as Node3D
+	var query := PhysicsRayQueryParameters3D.create(origin, target.global_position)
+	query.collision_mask = 1
+	var exclusions: Array[RID] = []
+	var owner := get_parent()
+	if owner is CollisionObject3D:
+		exclusions.append(owner.get_rid())
+	if candidate is CollisionObject3D:
+		exclusions.append(candidate.get_rid())
+	query.exclude = exclusions
+	var hit := space_state.intersect_ray(query)
+	return hit.is_empty()
