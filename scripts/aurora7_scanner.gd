@@ -2,7 +2,7 @@ extends Node
 class_name Aurora7Scanner
 
 const SCAN_RANGE: float = 10.0
-const HALF_CONE_ANGLE: float = deg_to_rad(45.0)
+const MIN_FORWARD_DOT: float = 0.70710678
 const SAVE_PATH: String = "user://aurora7_investigation.cfg"
 
 var _config := ConfigFile.new()
@@ -140,7 +140,7 @@ func _is_in_scan_cone(origin: Vector3, direction: Vector3, target: Vector3) -> b
 	var distance := offset.length()
 	if distance <= 0.05 or distance > SCAN_RANGE:
 		return false
-	return direction.dot(offset / distance) >= cos(HALF_CONE_ANGLE)
+	return direction.dot(offset / distance) >= MIN_FORWARD_DOT
 
 
 func _has_line_of_sight(origin: Vector3, candidate: Node3D, space_state: PhysicsDirectSpaceState3D) -> bool:
