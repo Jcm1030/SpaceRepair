@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 func _build_character() -> void:
 	var pelvis := _pivot("Pelvis", self, Vector3(0.0, 0.91, 0.0))
 	spine = _pivot("Spine", pelvis, Vector3.ZERO)
-	_add_box("TorsoSuit", spine, Vector3(0.39, 0.39, 0.23), SUIT, Vector3(0.0, 0.0, 0.0))
+	_add_box("TorsoSuit", spine, Vector3(0.39, 0.39, 0.23), SUIT, Vector3.ZERO)
 
 	chest = _pivot("Chest", spine, Vector3(0.0, 0.22, 0.0))
 	_add_box("ChestArmor", chest, Vector3(0.43, 0.43, 0.25), ARMOR, Vector3(0.0, 0.015, 0.0))
