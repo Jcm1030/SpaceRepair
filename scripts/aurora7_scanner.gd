@@ -20,9 +20,11 @@ func scan(origin: Vector3, forward: Vector3, space_state: PhysicsDirectSpaceStat
 			var progress := clampi(int(candidate.get_meta("repair_progress", 0)), 0, 100)
 			var title := str(candidate.get_meta("interaction_title", "SHIP SYSTEM"))
 			var condition := "OPERATIONAL" if progress >= 100 else "DAMAGED"
+			var repair_step := int(candidate.get_meta("repair_step", 25))
+			var requirement := "NO REPAIR REQUIRED" if progress >= 100 else "REPAIR CYCLE: +%d%%" % repair_step
 			return {
 				"type": "diagnostic",
-				"message": "%s\n%s // INTEGRITY %d%%" % [title, condition, progress],
+				"message": "%s\n%s // INTEGRITY %d%% // %s" % [title, condition, progress, requirement],
 				"entry": {}
 			}
 
@@ -74,9 +76,10 @@ func scan(origin: Vector3, forward: Vector3, space_state: PhysicsDirectSpaceStat
 
 func get_discoveries() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for scan_id in _discoveries:
+	var ids: Array = _discoveries.keys()
+	ids.sort()
+	for scan_id in ids:
 		result.append((_discoveries[scan_id] as Dictionary).duplicate(true))
-	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("title", "")) < str(b.get("title", "")))
 	return result
 
 
@@ -141,9 +144,9 @@ func _has_line_of_sight(origin: Vector3, candidate: Node, space_state: PhysicsDi
 	var query := PhysicsRayQueryParameters3D.create(origin, target.global_position)
 	query.collision_mask = 1
 	var exclusions: Array[RID] = []
-	var owner := get_parent()
-	if owner is CollisionObject3D:
-		exclusions.append(owner.get_rid())
+	var scanner_owner := get_parent()
+	if scanner_owner is CollisionObject3D:
+		exclusions.append(scanner_owner.get_rid())
 	if candidate is CollisionObject3D:
 		exclusions.append(candidate.get_rid())
 	query.exclude = exclusions
