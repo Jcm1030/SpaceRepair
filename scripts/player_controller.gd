@@ -378,7 +378,8 @@ func _on_scan_pressed() -> void:
 	for candidate in get_tree().get_nodes_in_group("scan_clue"):
 		if candidate is Node:
 			candidates.append(candidate)
-	var result: Dictionary = scanner.scan(
+	var result: Dictionary = scanner.call(
+		"scan",
 		camera.global_position,
 		-camera.global_transform.basis.z,
 		get_world_3d().direct_space_state,
@@ -405,7 +406,7 @@ func _close_investigation_log() -> void:
 func _refresh_investigation_log() -> void:
 	for child in investigation_list.get_children():
 		child.queue_free()
-	var entries: Array[Dictionary] = scanner.get_discoveries()
+	var entries: Array = scanner.call("get_discoveries")
 	if entries.is_empty():
 		var empty_label := Label.new()
 		empty_label.text = "NO EVIDENCE RECORDED. Use the scanner to inspect unusual signals and ship systems."
@@ -445,7 +446,8 @@ func _refresh_investigation_log() -> void:
 
 func _update_scanner_controls() -> void:
 	var unlocked := inventory.has("Repair Toolkit")
-	var count := scanner.get_discoveries().size() if is_instance_valid(scanner) else 0
+	var discoveries: Array = scanner.call("get_discoveries") if is_instance_valid(scanner) else []
+	var count := discoveries.size()
 	scan_button.visible = unlocked
 	investigation_button.visible = unlocked
 	investigation_button.text = "LOG: %d" % count
