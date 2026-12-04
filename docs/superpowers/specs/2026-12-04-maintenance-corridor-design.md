@@ -1,7 +1,7 @@
 # Maintenance Corridor and Bulkhead Connection — Design
 
 Date: 2026-12-04
-Status: Awaiting approval
+Status: Approved
 
 ## Intent
 Extend the existing Engineering Deck into a connected, walkable section of the AURORA-7. The player should be able to leave the engineering room through its existing forward bulkhead opening and enter a believable maintenance corridor, establishing the physical route for future ship rooms.
