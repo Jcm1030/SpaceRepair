@@ -309,7 +309,7 @@ func _build_maintenance_corridor() -> void:
 	_add_box(self, "MaintenanceCorridorFloor", Vector3(4.4, 0.2, 20.0), Vector3(0.0, -0.1, 16.0), _floor_material, true)
 	_add_box(self, "MaintenanceCorridorPortWall", Vector3(0.2, 3.5, 20.0), Vector3(-2.2, 1.75, 16.0), _wall_material, true)
 	_add_box(self, "MaintenanceCorridorStarboardWall", Vector3(0.2, 3.5, 20.0), Vector3(2.2, 1.75, 16.0), _wall_material, true)
-	_add_box(self, "MaintenanceCorridorCeiling", Vector3(4.4, 0.2, 20.0), Vector3(0.0, 3.5, 16.0), _dark_material)
+	_add_box(self, "MaintenanceCorridorCeiling", Vector3(4.4, 0.2, 20.0), Vector3(0.0, 3.5, 16.0), _dark_material, true)
 
 	# Continuous floor guidance and repeated maintenance access plates.
 	_add_box(self, "CorridorCenterGuide", Vector3(0.07, 0.025, 18.8), Vector3(0.0, 0.015, 16.0), _cyan_material)
