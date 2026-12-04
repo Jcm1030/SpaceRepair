@@ -27,6 +27,9 @@ func _ready() -> void:
 	_build_engineering_terminal()
 	_build_signal_trace_clue()
 
+	_build_maintenance_corridor()
+
+
 
 func _create_materials() -> void:
 	var materials := SciFiMaterialLibrary.create_set()
@@ -299,3 +302,65 @@ func _build_engineering_terminal() -> void:
 	label.outline_size = 5
 	label.pixel_size = 0.004
 	terminal.add_child(label)
+
+
+func _build_maintenance_corridor() -> void:
+	# The existing deck ends at Z=6; this floor overlaps its edge for seamless traversal.
+	_add_box(self, "MaintenanceCorridorFloor", Vector3(4.4, 0.2, 20.0), Vector3(0.0, -0.1, 16.0), _floor_material, true)
+	_add_box(self, "MaintenanceCorridorPortWall", Vector3(0.2, 3.5, 20.0), Vector3(-2.2, 1.75, 16.0), _wall_material, true)
+	_add_box(self, "MaintenanceCorridorStarboardWall", Vector3(0.2, 3.5, 20.0), Vector3(2.2, 1.75, 16.0), _wall_material, true)
+	_add_box(self, "MaintenanceCorridorCeiling", Vector3(4.4, 0.2, 20.0), Vector3(0.0, 3.5, 16.0), _dark_material)
+
+	# Continuous floor guidance and repeated maintenance access plates.
+	_add_box(self, "CorridorCenterGuide", Vector3(0.07, 0.025, 18.8), Vector3(0.0, 0.015, 16.0), _cyan_material)
+	_add_box(self, "CorridorLeftGuide", Vector3(0.045, 0.025, 18.8), Vector3(-1.65, 0.015, 16.0), _amber_material)
+	_add_box(self, "CorridorRightGuide", Vector3(0.045, 0.025, 18.8), Vector3(1.65, 0.015, 16.0), _amber_material)
+	for index in range(8):
+		var corridor_z := 7.8 + float(index) * 2.25
+		_add_box(self, "CorridorFloorPlate_%02d" % index, Vector3(2.9, 0.018, 0.055), Vector3(0.0, 0.025, corridor_z), _steel_material)
+		_add_box(self, "CorridorPortPanel_%02d" % index, Vector3(0.045, 1.65, 1.45), Vector3(-2.075, 1.9, corridor_z), _panel_material)
+		_add_box(self, "CorridorStarboardPanel_%02d" % index, Vector3(0.045, 1.65, 1.45), Vector3(2.075, 1.9, corridor_z), _panel_material)
+
+	# Ceiling strips and low-intensity guide lights.
+	for index in range(5):
+		var light_z := 8.0 + float(index) * 4.0
+		_add_box(self, "CorridorCeilingStrip_%02d" % index, Vector3(1.2, 0.055, 0.24), Vector3(0.0, 3.36, light_z), _cyan_material)
+		var corridor_light := OmniLight3D.new()
+		corridor_light.name = "CorridorLight_%02d" % index
+		corridor_light.position = Vector3(0.0, 3.0, light_z)
+		corridor_light.light_color = Color(0.35, 0.68, 0.85)
+		corridor_light.light_energy = 0.55
+		corridor_light.omni_range = 5.0
+		corridor_light.shadow_enabled = false
+		add_child(corridor_light)
+
+	# Entrance sliding panels retract into the side pockets when open.
+	var entrance_door := Node3D.new()
+	entrance_door.name = "EngineeringEntranceBulkhead"
+	var left_panel := _add_box(entrance_door, "LeftPanel", Vector3(1.38, 2.8, 0.16), Vector3(-2.0, 1.4, 0.0), _steel_material, true) as StaticBody3D
+	var right_panel := _add_box(entrance_door, "RightPanel", Vector3(1.38, 2.8, 0.16), Vector3(2.0, 1.4, 0.0), _steel_material, true) as StaticBody3D
+	_add_box(left_panel, "PanelInset", Vector3(1.18, 2.48, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
+	_add_box(right_panel, "PanelInset", Vector3(1.18, 2.48, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
+	entrance_door.position = Vector3(0.0, 0.0, 5.98)
+	entrance_door.set_script(load("res://scripts/sliding_bulkhead.gd"))
+	entrance_door.set("initially_open", true)
+
+	var door_control := _add_box(self, "EntranceDoorControl", Vector3(0.28, 0.5, 0.14), Vector3(-1.78, 1.42, 5.55), _panel_light_material, true) as StaticBody3D
+	door_control.add_to_group("interactable")
+	door_control.set_meta("interaction_title", "ENGINEERING BULKHEAD")
+	door_control.set_meta("interaction_description", "Operate the sliding maintenance bulkhead.")
+	door_control.set_meta("interaction_kind", "door_control")
+	door_control.set_meta("door_controller", entrance_door)
+	_add_box(door_control, "ControlScreen", Vector3(0.19, 0.22, 0.035), Vector3(0.0, 0.08, -0.09), _cyan_material)
+
+	# The far bulkhead is a solid, interactable barrier until a later ship section is built.
+	var far_door := _add_box(self, "MaintenanceFarBulkhead", Vector3(4.15, 2.85, 0.24), Vector3(0.0, 1.425, 25.55), _steel_material, true) as StaticBody3D
+	far_door.add_to_group("interactable")
+	far_door.set_meta("interaction_title", "MAINTENANCE ACCESS // SEALED")
+	far_door.set_meta("interaction_description", "Access restricted. The adjacent ship section is not yet cleared.")
+	far_door.set_meta("interaction_kind", "locked_door")
+	_add_box(far_door, "FarDoorInset", Vector3(3.85, 2.55, 0.045), Vector3(0.0, 0.0, -0.145), _panel_material)
+	_add_box(far_door, "FarDoorStatus", Vector3(0.9, 0.07, 0.035), Vector3(0.0, 0.95, -0.18), _amber_material)
+	entrance_door.add_child(left_panel)
+	entrance_door.add_child(right_panel)
+	add_child(entrance_door)
