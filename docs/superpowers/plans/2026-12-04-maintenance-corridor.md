@@ -36,9 +36,9 @@
 **Interfaces:**
 - Produces: `toggle_door()`, `set_open(is_open: bool)`, `is_open: bool`.
 
-- [ ] Create a controller that stores the two panel bodies, tweens them between closed and retracted X positions, and updates collision with their physical positions.
-- [ ] Keep initial state configurable; entrance starts open.
-- [ ] Statically inspect names, types, and tween lifecycle.
+- [x] Create a controller that stores the two panel bodies, tweens them between closed and retracted X positions, and updates collision with their physical positions.
+- [x] Keep initial state configurable; entrance starts open.
+- [x] Statically inspect names, types, and tween lifecycle.
 
 ### Task 2: Procedural corridor and door geometry
 
@@ -49,10 +49,10 @@
 - Consumes: sliding bulkhead controller methods from Task 1.
 - Produces: `_build_maintenance_corridor()`, called from `_ready()`.
 
-- [ ] Add corridor floor, side walls, ceiling, trim, floor guidance, industrial lights, and far bulkhead with collision.
-- [ ] Add entrance bulkhead panels and an interactable control body.
-- [ ] Add a far-door interactable body that remains locked.
-- [ ] Keep all geometry centered on the existing doorway and aligned to the main scene floor.
+- [x] Add corridor floor, side walls, ceiling, trim, floor guidance, industrial lights, and far bulkhead with collision.
+- [x] Add entrance bulkhead panels and an interactable control body.
+- [x] Add a far-door interactable body that remains locked.
+- [x] Keep all geometry centered on the existing doorway and aligned to the main scene floor.
 
 ### Task 3: Player interaction integration
 
@@ -63,14 +63,14 @@
 - Consumes: door-control metadata and controller reference created by Task 2.
 - Adds: `door_control` dispatch to toggle entrance; `locked_door` dispatch to show access denial.
 
-- [ ] Preserve existing tool, terminal, and station branches.
-- [ ] Ensure door controls use the existing interaction raycast and mobile INTERACT button.
+- [x] Preserve existing tool, terminal, and station branches.
+- [x] Ensure door controls use the existing interaction raycast and mobile INTERACT button.
 
 ### Task 4: Verification and documentation
 
 **Files:**
 - Create: `docs/phase-14-maintenance-corridor.md`
 
-- [ ] Review all changed GDScript for indentation, node parenting, collision dimensions, and metadata consistency.
-- [ ] Confirm no unrelated files or dependencies changed.
-- [ ] Record static verification and the exact Android runtime checks still required.
+- [x] Review all changed GDScript for indentation, node parenting, collision dimensions, and metadata consistency.
+- [x] Confirm no unrelated files or dependencies changed.
+- [x] Record static verification and the exact Android runtime checks still required.
