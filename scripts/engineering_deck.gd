@@ -341,7 +341,7 @@ func _build_maintenance_corridor() -> void:
 	var right_panel := _add_box(entrance_door, "RightPanel", Vector3(1.38, 2.8, 0.16), Vector3(2.0, 1.4, 0.0), _steel_material, true) as StaticBody3D
 	_add_box(left_panel, "PanelInset", Vector3(1.18, 2.48, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
 	_add_box(right_panel, "PanelInset", Vector3(1.18, 2.48, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
-	entrance_door.position = Vector3(0.0, 0.0, 5.98)
+	entrance_door.position = Vector3(0.0, 0.0, 5.85)
 	entrance_door.set_script(load("res://scripts/sliding_bulkhead.gd"))
 	entrance_door.set("initially_open", true)
 
@@ -361,6 +361,4 @@ func _build_maintenance_corridor() -> void:
 	far_door.set_meta("interaction_kind", "locked_door")
 	_add_box(far_door, "FarDoorInset", Vector3(3.85, 2.55, 0.045), Vector3(0.0, 0.0, -0.145), _panel_material)
 	_add_box(far_door, "FarDoorStatus", Vector3(0.9, 0.07, 0.035), Vector3(0.0, 0.95, -0.18), _amber_material)
-	entrance_door.add_child(left_panel)
-	entrance_door.add_child(right_panel)
 	add_child(entrance_door)
