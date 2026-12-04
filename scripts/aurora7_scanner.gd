@@ -36,15 +36,18 @@ func scan(origin: Vector3, forward: Vector3, space_state: PhysicsDirectSpaceStat
 	for candidate in candidates:
 		if not is_instance_valid(candidate) or not candidate.is_in_group("scan_clue"):
 			continue
+		if not candidate is Node3D:
+			continue
+		var clue_node := candidate as Node3D
 		var scan_id := str(candidate.get_meta("scan_id", "")).strip_edges()
 		var title := str(candidate.get_meta("scan_title", "")).strip_edges()
 		var description := str(candidate.get_meta("scan_description", "")).strip_edges()
 		var category := str(candidate.get_meta("scan_category", "CLUE")).strip_edges()
 		if scan_id.is_empty() or title.is_empty() or description.is_empty():
 			continue
-		if not _is_in_scan_cone(origin, direction, candidate.global_position):
+		if not _is_in_scan_cone(origin, direction, clue_node.global_position):
 			continue
-		if not _has_line_of_sight(origin, candidate, space_state):
+		if not _has_line_of_sight(origin, clue_node, space_state):
 			continue
 
 		var entry := {
@@ -79,7 +82,8 @@ func get_discoveries() -> Array[Dictionary]:
 	var ids: Array = _discoveries.keys()
 	ids.sort()
 	for scan_id in ids:
-		result.append((_discoveries[scan_id] as Dictionary).duplicate(true))
+		var stored: Dictionary = _discoveries[scan_id]
+		result.append(stored.duplicate(true))
 	return result
 
 
@@ -139,8 +143,8 @@ func _is_in_scan_cone(origin: Vector3, direction: Vector3, target: Vector3) -> b
 	return direction.dot(offset / distance) >= cos(HALF_CONE_ANGLE)
 
 
-func _has_line_of_sight(origin: Vector3, candidate: Node, space_state: PhysicsDirectSpaceState3D) -> bool:
-	var target := candidate as Node3D
+func _has_line_of_sight(origin: Vector3, candidate: Node3D, space_state: PhysicsDirectSpaceState3D) -> bool:
+	var target := candidate
 	var query := PhysicsRayQueryParameters3D.create(origin, target.global_position)
 	query.collision_mask = 1
 	var exclusions: Array[RID] = []
