@@ -45,6 +45,13 @@ var arm_sway_time: float = 0.0
 var arm_action_timer: float = 0.0
 const ARM_ACTION_DURATION: float = 0.42
 
+var scanner: Node
+var scan_button: Button
+var investigation_button: Button
+var scanner_result_label: Label
+var investigation_overlay: ColorRect
+var investigation_list: VBoxContainer
+
 
 func _ready() -> void:
 	mobile_controls = get_tree().current_scene.get_node_or_null("MobileControls")
@@ -55,6 +62,7 @@ func _ready() -> void:
 	_build_first_person_arms()
 	camera_pivot.set_pov(true)
 	_build_interaction_ui()
+	_setup_scanner()
 	_update_hud()
 
 
@@ -264,6 +272,183 @@ func _build_interaction_ui() -> void:
 	_build_pause_ui(layer)
 	_build_mission_complete_ui(layer)
 	_build_terminal_ui(layer)
+
+
+func _setup_scanner() -> void:
+	scanner = load("res://scripts/aurora7_scanner.gd").new()
+	scanner.name = "Aurora7Scanner"
+	add_child(scanner)
+
+	var layer := CanvasLayer.new()
+	layer.name = "ScannerUI"
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+
+	scan_button = Button.new()
+	scan_button.text = "SCAN"
+	scan_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	scan_button.position = Vector2(-172.0, 86.0)
+	scan_button.custom_minimum_size = Vector2(150.0, 54.0)
+	scan_button.add_theme_font_size_override("font_size", 17)
+	scan_button.pressed.connect(_on_scan_pressed)
+	layer.add_child(scan_button)
+
+	investigation_button = Button.new()
+	investigation_button.text = "LOG: 0"
+	investigation_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	investigation_button.position = Vector2(-172.0, 150.0)
+	investigation_button.custom_minimum_size = Vector2(150.0, 54.0)
+	investigation_button.add_theme_font_size_override("font_size", 15)
+	investigation_button.pressed.connect(_open_investigation_log)
+	layer.add_child(investigation_button)
+
+	scanner_result_label = Label.new()
+	scanner_result_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	scanner_result_label.position = Vector2(-280.0, 142.0)
+	scanner_result_label.custom_minimum_size = Vector2(560.0, 62.0)
+	scanner_result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	scanner_result_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	scanner_result_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	scanner_result_label.add_theme_color_override("font_color", Color("#65E7F5"))
+	scanner_result_label.add_theme_font_size_override("font_size", 17)
+	scanner_result_label.visible = false
+	layer.add_child(scanner_result_label)
+
+	investigation_overlay = ColorRect.new()
+	investigation_overlay.name = "InvestigationLogOverlay"
+	investigation_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	investigation_overlay.color = Color(0.005, 0.012, 0.022, 0.92)
+	investigation_overlay.visible = false
+	investigation_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(investigation_overlay)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-390.0, -285.0)
+	panel.custom_minimum_size = Vector2(780.0, 570.0)
+	panel.add_theme_stylebox_override("panel", _pause_panel_style())
+	investigation_overlay.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	panel.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	margin.add_child(content)
+
+	var heading := Label.new()
+	heading.text = "AURORA-7 // INVESTIGATION LOG"
+	heading.add_theme_font_size_override("font_size", 24)
+	heading.add_theme_color_override("font_color", Color("#65E7F5"))
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(heading)
+
+	var subheading := Label.new()
+	subheading.text = "RECOVERED SIGNALS, CLUES AND FIELD EVIDENCE"
+	subheading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subheading.add_theme_color_override("font_color", Color("#8EA5B5"))
+	content.add_child(subheading)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
+
+	investigation_list = VBoxContainer.new()
+	investigation_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	investigation_list.add_theme_constant_override("separation", 12)
+	scroll.add_child(investigation_list)
+
+	var close_button := Button.new()
+	close_button.text = "CLOSE LOG"
+	close_button.custom_minimum_size = Vector2(0.0, 50.0)
+	close_button.pressed.connect(_close_investigation_log)
+	content.add_child(close_button)
+
+
+func _on_scan_pressed() -> void:
+	if not inventory.has("Repair Toolkit") or not is_instance_valid(scanner):
+		return
+	var candidates: Array[Node] = []
+	if is_instance_valid(current_target) and current_target.is_in_group("repair_station"):
+		candidates.append(current_target)
+	for candidate in get_tree().get_nodes_in_group("scan_clue"):
+		if candidate is Node:
+			candidates.append(candidate)
+	var result: Dictionary = scanner.scan(
+		camera.global_position,
+		-camera.global_transform.basis.z,
+		get_world_3d().direct_space_state,
+		candidates
+	)
+	scanner_result_label.text = str(result.get("message", "NO SCAN DATA"))
+	scanner_result_label.visible = true
+	_update_scanner_controls()
+
+
+func _open_investigation_log() -> void:
+	if not inventory.has("Repair Toolkit"):
+		return
+	_refresh_investigation_log()
+	investigation_overlay.visible = true
+	get_tree().paused = true
+
+
+func _close_investigation_log() -> void:
+	investigation_overlay.visible = false
+	get_tree().paused = false
+
+
+func _refresh_investigation_log() -> void:
+	for child in investigation_list.get_children():
+		child.queue_free()
+	var entries: Array[Dictionary] = scanner.get_discoveries()
+	if entries.is_empty():
+		var empty_label := Label.new()
+		empty_label.text = "NO EVIDENCE RECORDED. Use the scanner to inspect unusual signals and ship systems."
+		empty_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_label.add_theme_color_override("font_color", Color("#AFC2D0"))
+		investigation_list.add_child(empty_label)
+		return
+	for entry in entries:
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _pause_button_style(Color("#102333"), Color("#31566B")))
+		investigation_list.add_child(card)
+		var card_margin := MarginContainer.new()
+		card_margin.add_theme_constant_override("margin_left", 14)
+		card_margin.add_theme_constant_override("margin_right", 14)
+		card_margin.add_theme_constant_override("margin_top", 10)
+		card_margin.add_theme_constant_override("margin_bottom", 10)
+		card.add_child(card_margin)
+		var details := VBoxContainer.new()
+		details.add_theme_constant_override("separation", 5)
+		card_margin.add_child(details)
+		var category := Label.new()
+		category.text = str(entry.get("category", "CLUE")).to_upper()
+		category.add_theme_color_override("font_color", Color("#36D6F2"))
+		category.add_theme_font_size_override("font_size", 11)
+		details.add_child(category)
+		var title := Label.new()
+		title.text = str(entry.get("title", "UNKNOWN EVIDENCE"))
+		title.add_theme_color_override("font_color", Color("#E8F0F5"))
+		title.add_theme_font_size_override("font_size", 17)
+		details.add_child(title)
+		var description := Label.new()
+		description.text = str(entry.get("description", ""))
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.add_theme_color_override("font_color", Color("#AFC2D0"))
+		details.add_child(description)
+
+
+func _update_scanner_controls() -> void:
+	var unlocked := inventory.has("Repair Toolkit")
+	var count := scanner.get_discoveries().size() if is_instance_valid(scanner) else 0
+	scan_button.visible = unlocked
+	investigation_button.visible = unlocked
+	investigation_button.text = "LOG: %d" % count
 
 
 func _build_pause_ui(layer: CanvasLayer) -> void:
@@ -754,6 +939,7 @@ func _update_hud() -> void:
 	]
 	if inventory.has("Repair Toolkit"):
 		status_label.text += "  |  MULTI-TOOL: READY"
+	_update_scanner_controls()
 
 	if not inventory.has("Repair Toolkit"):
 		objective_label.text = "OBJECTIVE: LOCATE THE REPAIR TOOLKIT"
