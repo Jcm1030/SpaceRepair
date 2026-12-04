@@ -24,7 +24,7 @@ func scan(origin: Vector3, forward: Vector3, space_state: PhysicsDirectSpaceStat
 			var requirement := "NO REPAIR REQUIRED" if progress >= 100 else "REPAIR CYCLE: +%d%%" % repair_step
 			return {
 				"type": "diagnostic",
-				"message": "%s\n%s // INTEGRITY %d%% // %s" % [title, condition, progress, requirement],
+				"message": "%s\n%s // INTEGRITY %d%% // %s" % [station_title, condition, progress, requirement],
 				"entry": {}
 			}
 
