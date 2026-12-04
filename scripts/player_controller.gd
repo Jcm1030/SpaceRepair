@@ -91,7 +91,7 @@ func _build_first_person_arms() -> void:
 	for side in [-1.0, 1.0]:
 		var arm_pivot := Node3D.new()
 		arm_pivot.name = "LeftArmPivot" if side < 0.0 else "RightArmPivot"
-		arm_pivot.position = Vector3(side * 0.31, -0.39, -0.67)
+		arm_pivot.position = Vector3(side * 0.30, -0.36, -0.56)
 		first_person_arms.add_child(arm_pivot)
 
 		var arm := MeshInstance3D.new()
@@ -103,8 +103,9 @@ func _build_first_person_arms() -> void:
 		arm_mesh.rings = 5
 		arm.mesh = arm_mesh
 		arm.material_override = sleeve_material
-		arm.position = Vector3(0.0, -0.12, 0.0)
-		arm.rotation.z = side * -0.16
+		arm.position = Vector3(0.0, -0.08, -0.12)
+		arm.rotation.x = -1.12
+		arm.rotation.z = side * -0.10
 		arm_pivot.add_child(arm)
 
 		var cuff := MeshInstance3D.new()
@@ -113,7 +114,7 @@ func _build_first_person_arms() -> void:
 		cuff_mesh.size = Vector3(0.19, 0.075, 0.16)
 		cuff.mesh = cuff_mesh
 		cuff.material_override = armor_material
-		cuff.position = Vector3(0.0, -0.35, -0.10)
+		cuff.position = Vector3(0.0, -0.20, -0.29)
 		arm_pivot.add_child(cuff)
 
 		var glove := MeshInstance3D.new()
@@ -125,7 +126,7 @@ func _build_first_person_arms() -> void:
 		glove_mesh.rings = 5
 		glove.mesh = glove_mesh
 		glove.material_override = glove_material
-		glove.position = Vector3(0.0, -0.45, -0.12)
+		glove.position = Vector3(0.0, -0.24, -0.36)
 		arm_pivot.add_child(glove)
 
 		for finger in range(4):
@@ -138,7 +139,8 @@ func _build_first_person_arms() -> void:
 			finger_shape.rings = 3
 			finger_mesh.mesh = finger_shape
 			finger_mesh.material_override = glove_material
-			finger_mesh.position = Vector3((float(finger) - 1.5) * 0.038, -0.52, -0.18)
+			finger_mesh.position = Vector3((float(finger) - 1.5) * 0.038, -0.27, -0.43)
+			finger_mesh.rotation.x = -PI / 2.0
 			arm_pivot.add_child(finger_mesh)
 
 		var status := MeshInstance3D.new()
@@ -147,13 +149,13 @@ func _build_first_person_arms() -> void:
 		status_mesh.size = Vector3(0.055, 0.025, 0.012)
 		status.mesh = status_mesh
 		status.material_override = accent_material
-		status.position = Vector3(0.0, -0.36, -0.19)
+		status.position = Vector3(0.0, -0.21, -0.31)
 		arm_pivot.add_child(status)
 
 	var right_arm_pivot := first_person_arms.get_node("RightArmPivot") as Node3D
 	multi_tool = MULTI_TOOL_SCENE.instantiate() as Node3D
 	multi_tool.name = "MultiTool"
-	multi_tool.position = Vector3(0.0, -0.43, -0.25)
+	multi_tool.position = Vector3(0.0, -0.24, -0.36)
 	multi_tool.visible = false
 	right_arm_pivot.add_child(multi_tool)
 
@@ -173,10 +175,10 @@ func _process(delta: float) -> void:
 		var left_arm := first_person_arms.get_node_or_null("LeftArmPivot") as Node3D
 		var right_arm := first_person_arms.get_node_or_null("RightArmPivot") as Node3D
 		if is_instance_valid(left_arm):
-			left_arm.rotation.x = -action_motion - gait * 0.035
+			left_arm.rotation.x = -1.12 - action_motion - gait * 0.035
 			left_arm.rotation.z = -0.025 - gait * 0.045
 		if is_instance_valid(right_arm):
-			right_arm.rotation.x = -action_motion + gait * 0.035
+			right_arm.rotation.x = -1.12 - action_motion + gait * 0.035
 			right_arm.rotation.z = 0.025 + gait * 0.045
 
 
