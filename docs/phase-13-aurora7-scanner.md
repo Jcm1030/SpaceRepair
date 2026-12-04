@@ -9,9 +9,9 @@
 - Added a pausing investigation-log overlay. Discoveries are saved to `user://aurora7_investigation.cfg` and deduplicated by stable ID.
 - The scanner does not repair systems, complete objectives, or detect through solid walls.
 
-## Source-level verification
+## Verification status
 
-The Python integration checks in `tests/test_aurora7_scanner.py` validate that the scanner API, player controls, persistence path, and authored clue are connected.
+The source files have been reviewed for API wiring, toolkit gating, persistence, clue metadata, scan filtering, and UI integration. No automated GDScript test was run: the available Debian environment does not have the Godot CLI, and the Android Godot editor has not yet been used to parse or run this phase.
 
 ## Required Android Godot editor checks
 
