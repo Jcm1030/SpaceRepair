@@ -7,6 +7,8 @@ extends CharacterBody3D
 @export var interaction_distance: float = 3.2
 @export_range(1, 100, 1) var repair_step: int = 25
 
+const MULTI_TOOL_SCENE: PackedScene = preload("res://scenes/multi_tool.tscn")
+
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 
@@ -38,6 +40,7 @@ var terminal_previous_button: Button
 var terminal_next_button: Button
 var terminal_record_index: int = 0
 var first_person_arms: Node3D
+var multi_tool: Node3D
 var arm_sway_time: float = 0.0
 var arm_action_timer: float = 0.0
 const ARM_ACTION_DURATION: float = 0.42
@@ -138,6 +141,13 @@ func _build_first_person_arms() -> void:
 		status.material_override = accent_material
 		status.position = Vector3(0.0, -0.36, -0.19)
 		arm_pivot.add_child(status)
+
+	var right_arm_pivot := first_person_arms.get_node("RightArmPivot") as Node3D
+	multi_tool = MULTI_TOOL_SCENE.instantiate() as Node3D
+	multi_tool.name = "MultiTool"
+	multi_tool.position = Vector3(0.0, -0.43, -0.25)
+	multi_tool.visible = false
+	right_arm_pivot.add_child(multi_tool)
 
 
 func _process(delta: float) -> void:
@@ -694,8 +704,10 @@ func _interact() -> void:
 	if kind == "tool":
 		if not inventory.has("Repair Toolkit"):
 			inventory.append("Repair Toolkit")
-			current_target.set_meta("interaction_description", "Toolkit collected.")
-			prompt_label.text = "REPAIR TOOLKIT ACQUIRED\nFind a damaged system and begin repairs."
+			if is_instance_valid(multi_tool):
+				multi_tool.visible = true
+			current_target.set_meta("interaction_description", "Multi-tool acquired and ready for repairs.")
+			prompt_label.text = "MULTI-TOOL ACQUIRED\nAim at a damaged ship system and press REPAIR."
 			_update_hud()
 		else:
 			prompt_label.text = "TOOLKIT ALREADY COLLECTED"
@@ -712,6 +724,8 @@ func _interact() -> void:
 			prompt_label.text = "SYSTEM RESTORED\nThis station is fully operational."
 			return
 
+		if is_instance_valid(multi_tool) and multi_tool.has_method("activate"):
+			multi_tool.activate()
 		var station_step := int(current_target.get_meta("repair_step", repair_step))
 		progress = mini(progress + maxi(station_step, 1), 100)
 		current_target.set_meta("repair_progress", progress)
@@ -738,6 +752,8 @@ func _update_hud() -> void:
 		total_systems,
 		tool_count
 	]
+	if inventory.has("Repair Toolkit"):
+		status_label.text += "  |  MULTI-TOOL: READY"
 
 	if not inventory.has("Repair Toolkit"):
 		objective_label.text = "OBJECTIVE: LOCATE THE REPAIR TOOLKIT"
