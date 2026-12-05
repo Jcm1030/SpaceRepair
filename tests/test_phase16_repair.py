@@ -12,6 +12,15 @@ class HandsOnRepairTests(unittest.TestCase):
         self.assertIn('"AUX": "PORT 04"', script)
         self.assertIn('"RETURN": "PORT 02"', script)
 
+    def test_wires_and_ports_have_matching_visual_identifiers(self):
+        script = (ROOT / "scripts" / "repair_task_ui.gd").read_text()
+        self.assertIn('"BUS A": "▲ AMBER"', script)
+        self.assertIn('"BUS B": "■ CYAN"', script)
+        self.assertIn('"AUX": "● GREEN"', script)
+        self.assertIn('"RETURN": "◆ WHITE"', script)
+        self.assertIn('WIRE_MARKERS[source]', script)
+        self.assertIn('PORT_MARKERS[port]', script)
+
     def test_correct_connections_are_retained_and_completion_is_signalled(self):
         script = (ROOT / "scripts" / "repair_task_ui.gd").read_text()
         self.assertIn('var _completed_connections: Dictionary = {}', script)

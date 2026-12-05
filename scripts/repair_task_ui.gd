@@ -5,7 +5,7 @@ signal task_completed(task_id: String)
 const TASKS: Dictionary = {
 	"electrical_junction": {
 		"title": "ELECTRICAL JUNCTION // MANUAL REPAIR",
-		"instruction": "Select a damaged wire, then tap the port it belongs to. Correct connections stay locked when you make a mistake.",
+		"instruction": "Match each wire's shape and color tag to the same tag beside a port. Correct connections stay locked when you make a mistake.",
 		"wiring": {
 			"BUS A": "PORT 03",
 			"BUS B": "PORT 01",
@@ -13,6 +13,20 @@ const TASKS: Dictionary = {
 			"RETURN": "PORT 02"
 		}
 	}
+}
+
+const WIRE_MARKERS: Dictionary = {
+	"BUS A": "▲ AMBER",
+	"BUS B": "■ CYAN",
+	"AUX": "● GREEN",
+	"RETURN": "◆ WHITE"
+}
+
+const PORT_MARKERS: Dictionary = {
+	"PORT 01": "■ CYAN",
+	"PORT 02": "◆ WHITE",
+	"PORT 03": "▲ AMBER",
+	"PORT 04": "● GREEN"
 }
 
 var _active_task_id: String = ""
@@ -84,7 +98,7 @@ func _build_ui() -> void:
 	content.add_child(heading)
 
 	var instruction := Label.new()
-	instruction.text = "Select a damaged wire, then tap its matching port. Correct connections stay locked if you make a mistake."
+	instruction.text = "Match each wire's shape and color tag to the same tag beside a port. Correct connections stay locked if you make a mistake."
 	instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	instruction.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	instruction.add_theme_color_override("font_color", Color("#B9C9D4"))
@@ -117,7 +131,7 @@ func _build_ui() -> void:
 
 	for source in ["BUS A", "BUS B", "AUX", "RETURN"]:
 		var source_button := Button.new()
-		source_button.text = source + "  [SELECT]"
+		source_button.text = "%s  %s  [SELECT]" % [source, WIRE_MARKERS[source]]
 		source_button.custom_minimum_size = Vector2(280.0, 58.0)
 		source_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		source_button.pressed.connect(_select_source.bind(source))
@@ -126,7 +140,7 @@ func _build_ui() -> void:
 
 	for port in ["PORT 01", "PORT 02", "PORT 03", "PORT 04"]:
 		var destination_button := Button.new()
-		destination_button.text = port
+		destination_button.text = "%s  %s" % [port, PORT_MARKERS[port]]
 		destination_button.custom_minimum_size = Vector2(280.0, 58.0)
 		destination_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		destination_button.pressed.connect(_select_destination.bind(port))
@@ -197,11 +211,11 @@ func _refresh_buttons() -> void:
 		var is_connected: bool = completed.has(source)
 		source_button.disabled = is_connected
 		if is_connected:
-			source_button.text = "%s  [CONNECTED]" % source
+			source_button.text = "%s  %s  [CONNECTED]" % [source, WIRE_MARKERS[source]]
 		elif source == _selected_source:
-			source_button.text = "%s  [SELECTED]" % source
+			source_button.text = "%s  %s  [SELECTED]" % [source, WIRE_MARKERS[source]]
 		else:
-			source_button.text = "%s  [SELECT]" % source
+			source_button.text = "%s  %s  [SELECT]" % [source, WIRE_MARKERS[source]]
 
 	for port in _destination_buttons.keys():
 		var destination_button := _destination_buttons[port] as Button
@@ -211,6 +225,6 @@ func _refresh_buttons() -> void:
 				is_connected = true
 				break
 		destination_button.disabled = is_connected
-		destination_button.text = "%s  [LOCKED]" % port if is_connected else str(port)
+		destination_button.text = "%s  %s  [LOCKED]" % [port, PORT_MARKERS[port]] if is_connected else "%s  %s" % [port, PORT_MARKERS[port]]
 
 	_progress_label.text = "CIRCUITS CONNECTED: %d / %d" % [completed.size(), wiring.size()]
