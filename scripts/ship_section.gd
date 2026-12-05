@@ -82,7 +82,7 @@ func _build_shell() -> void:
 	if section_code == "COMMAND":
 		_build_command_viewport(half_width, half_depth)
 	else:
-	_add_box(self, "RearWall", Vector3(room_width, 3.5, 0.2), Vector3(0.0, 1.75, half_depth), _hull, true)
+		_add_box(self, "RearWall", Vector3(room_width, 3.5, 0.2), Vector3(0.0, 1.75, half_depth), _hull, true)
 	_add_box(self, "EntrancePortWall", Vector3(maxf(half_width - entrance_half_width, 0.1), 3.5, 0.2), Vector3(-(half_width + entrance_half_width) * 0.5, 1.75, -half_depth), _hull, true)
 	_add_box(self, "EntranceStarboardWall", Vector3(maxf(half_width - entrance_half_width, 0.1), 3.5, 0.2), Vector3((half_width + entrance_half_width) * 0.5, 1.75, -half_depth), _hull, true)
 	_add_box(self, "EntranceHeader", Vector3(entrance_half_width * 2.0, 0.1, 0.2), Vector3(0.0, 3.45, -half_depth), _hull, true)
