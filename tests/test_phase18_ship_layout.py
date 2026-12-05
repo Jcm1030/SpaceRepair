@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).parents[1]
@@ -56,6 +57,14 @@ class ShipLayoutTests(unittest.TestCase):
         deck = (ROOT / "scripts" / "engineering_deck.gd").read_text()
         self.assertEqual(deck.count("func _build_maintenance_corridor() -> void:"), 1)
         self.assertNotIn("func _build_ship_layout() -> void:", deck)
+
+
+    def test_room_scene_colors_include_explicit_alpha_for_tscn_parser(self):
+        for filename in ["life_support_room.tscn", "medical_bay.tscn", "engine_room.tscn", "communications_room.tscn", "command_deck.tscn"]:
+            scene = (ROOT / "scenes" / filename).read_text()
+            match = re.search(r"^accent_color = Color\\(([^)]*)\\)$", scene, re.MULTILINE)
+            self.assertIsNotNone(match, filename)
+            self.assertEqual(len(match.group(1).split(",")), 4, filename)
 
 
 if __name__ == "__main__":

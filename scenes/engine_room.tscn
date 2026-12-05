@@ -8,5 +8,5 @@ section_title = "ENGINE ROOM"
 section_code = "ENGINE"
 repair_task_id = ""
 room_width = 10
-accent_color = Color(1.0, 0.55, 0.2)
+accent_color = Color(1.0, 0.55, 0.2, 1)
 station_description = "Inspect the main propulsion assemblies and engine control systems."

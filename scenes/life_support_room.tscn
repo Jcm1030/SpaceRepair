@@ -8,5 +8,5 @@ section_title = "LIFE SUPPORT"
 section_code = "LIFE_SUPPORT"
 repair_task_id = "life_support_pressure"
 room_width = 10
-accent_color = Color(0.25, 0.9, 0.65)
+accent_color = Color(0.25, 0.9, 0.65, 1)
 station_description = "Regulate oxygen pressure and restore atmosphere distribution."

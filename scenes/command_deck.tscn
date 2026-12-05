@@ -8,5 +8,5 @@ section_title = "COMMAND DECK"
 section_code = "COMMAND"
 repair_task_id = ""
 room_width = 18
-accent_color = Color(0.95, 0.72, 0.32)
+accent_color = Color(0.95, 0.72, 0.32, 1)
 station_description = "Inspect navigation and ship-wide command systems."
