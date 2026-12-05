@@ -36,6 +36,8 @@ var _source_buttons: Dictionary = {}
 var _destination_buttons: Dictionary = {}
 var _status_label: Label
 var _progress_label: Label
+var _heading_label: Label
+var _instruction_label: Label
 
 
 func _ready() -> void:
@@ -51,6 +53,8 @@ func open_task(task_id: String) -> void:
 		return
 	_active_task_id = task_id
 	_selected_source = ""
+	_heading_label.text = str(TASKS[task_id]["title"])
+	_instruction_label.text = str(TASKS[task_id]["instruction"])
 	if not _completed_connections.has(task_id):
 		_completed_connections[task_id] = []
 	_refresh_buttons()
@@ -90,19 +94,19 @@ func _build_ui() -> void:
 	content.add_theme_constant_override("separation", 12)
 	margin.add_child(content)
 
-	var heading := Label.new()
-	heading.text = "ELECTRICAL JUNCTION // MANUAL REPAIR"
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_color_override("font_color", Color("#65E7F5"))
-	heading.add_theme_font_size_override("font_size", 23)
-	content.add_child(heading)
+	_heading_label = Label.new()
+	_heading_label.text = "REPAIR TASK"
+	_heading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_heading_label.add_theme_color_override("font_color", Color("#65E7F5"))
+	_heading_label.add_theme_font_size_override("font_size", 23)
+	content.add_child(_heading_label)
 
-	var instruction := Label.new()
-	instruction.text = "Match each wire's shape and color tag to the same tag beside a port. Correct connections stay locked if you make a mistake."
-	instruction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	instruction.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	instruction.add_theme_color_override("font_color", Color("#B9C9D4"))
-	content.add_child(instruction)
+	_instruction_label = Label.new()
+	_instruction_label.text = "Follow the repair instructions."
+	_instruction_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_instruction_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_instruction_label.add_theme_color_override("font_color", Color("#B9C9D4"))
+	content.add_child(_instruction_label)
 
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 18)
