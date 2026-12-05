@@ -1,6 +1,11 @@
 extends Node3D
 
 const CREW_QUARTERS_SCENE: PackedScene = preload("res://scenes/crew_quarters.tscn")
+const LIFE_SUPPORT_SCENE: PackedScene = preload("res://scenes/life_support_room.tscn")
+const MEDICAL_SCENE: PackedScene = preload("res://scenes/medical_bay.tscn")
+const ENGINE_SCENE: PackedScene = preload("res://scenes/engine_room.tscn")
+const COMMUNICATIONS_SCENE: PackedScene = preload("res://scenes/communications_room.tscn")
+const COMMAND_SCENE: PackedScene = preload("res://scenes/command_deck.tscn")
 
 # Phase 2: lightweight procedural engineering-deck environment.
 # Geometry is generated once when the scene enters the tree.
@@ -212,10 +217,9 @@ func _create_station(station_name: String, station_text: String, station_positio
 
 
 func _build_repair_stations() -> void:
-	# Stations face inward toward the central walkway.
+	# Electrical distribution remains in Engineering. Life Support and Engine Control
+	# now live in their own physical rooms elsewhere on the ship.
 	_create_station("ElectricalStation", "ELECTRICAL\\nSYSTEM", Vector3(-7.75, 0.0, -2.25), PI / 2.0, Color(0.25, 0.8, 1.0), _cyan_material, "electrical_junction")
-	_create_station("LifeSupportStation", "LIFE SUPPORT", Vector3(7.75, 0.0, -2.25), -PI / 2.0, Color(0.35, 1.0, 0.72), _cyan_material, "life_support_pressure")
-	_create_station("EngineStation", "ENGINE CONTROL", Vector3(0.0, 0.0, -4.75), 0.0, Color(1.0, 0.58, 0.2), _amber_material)
 
 
 func _build_tool_cabinet() -> void:
@@ -309,25 +313,30 @@ func _build_engineering_terminal() -> void:
 
 
 func _build_maintenance_corridor() -> void:
-	# The existing deck ends at Z=6; this floor overlaps its edge for seamless traversal.
-	_add_box(self, "MaintenanceCorridorFloor", Vector3(4.4, 0.2, 20.0), Vector3(0.0, -0.1, 16.0), _floor_material, true)
-	_add_box(self, "MaintenanceCorridorPortWall", Vector3(0.2, 3.5, 20.0), Vector3(-2.2, 1.75, 16.0), _wall_material, true)
-	_add_box(self, "MaintenanceCorridorStarboardWall", Vector3(0.2, 3.5, 20.0), Vector3(2.2, 1.75, 16.0), _wall_material, true)
-	_add_box(self, "MaintenanceCorridorCeiling", Vector3(4.4, 0.2, 20.0), Vector3(0.0, 3.5, 16.0), _dark_material, true)
+	# Phase 18: a continuous central ship spine with dedicated section branches.
+	const CORRIDOR_START := 6.0
+	const CORRIDOR_END := 82.0
+	const DOOR_HALF_WIDTH := 2.2
+	const CREW_Z := 24.0
+	const LIFE_SUPPORT_Z := 15.0
+	const MEDICAL_Z := 34.0
+	const ENGINE_Z := 42.0
+	const COMMS_Z := 60.0
 
-	# Continuous floor guidance and repeated maintenance access plates.
-	_add_box(self, "CorridorCenterGuide", Vector3(0.07, 0.025, 18.8), Vector3(0.0, 0.015, 16.0), _cyan_material)
-	_add_box(self, "CorridorLeftGuide", Vector3(0.045, 0.025, 18.8), Vector3(-1.65, 0.015, 16.0), _amber_material)
-	_add_box(self, "CorridorRightGuide", Vector3(0.045, 0.025, 18.8), Vector3(1.65, 0.015, 16.0), _amber_material)
-	for index in range(8):
-		var corridor_z := 7.8 + float(index) * 2.25
+	_add_box(self, "MainShipCorridorFloor", Vector3(4.4, 0.2, CORRIDOR_END - CORRIDOR_START), Vector3(0.0, -0.1, (CORRIDOR_START + CORRIDOR_END) * 0.5), _floor_material, true)
+	_add_box(self, "MainShipCorridorCeiling", Vector3(4.4, 0.2, CORRIDOR_END - CORRIDOR_START), Vector3(0.0, 3.5, (CORRIDOR_START + CORRIDOR_END) * 0.5), _dark_material, true)
+	_build_corridor_wall(-1.0, [CREW_Z, ENGINE_Z, COMMS_Z], CORRIDOR_START, CORRIDOR_END, DOOR_HALF_WIDTH)
+	_build_corridor_wall(1.0, [LIFE_SUPPORT_Z, MEDICAL_Z], CORRIDOR_START, CORRIDOR_END, DOOR_HALF_WIDTH)
+
+	# Main corridor guidance, repeated floor plates and ceiling lights.
+	_add_box(self, "CorridorCenterGuide", Vector3(0.07, 0.025, 74.0), Vector3(0.0, 0.015, 44.0), _cyan_material)
+	_add_box(self, "CorridorLeftGuide", Vector3(0.045, 0.025, 74.0), Vector3(-1.65, 0.015, 44.0), _amber_material)
+	_add_box(self, "CorridorRightGuide", Vector3(0.045, 0.025, 74.0), Vector3(1.65, 0.015, 44.0), _amber_material)
+	for index in range(30):
+		var corridor_z := 7.8 + float(index) * 2.45
 		_add_box(self, "CorridorFloorPlate_%02d" % index, Vector3(2.9, 0.018, 0.055), Vector3(0.0, 0.025, corridor_z), _steel_material)
-		_add_box(self, "CorridorPortPanel_%02d" % index, Vector3(0.045, 1.65, 1.45), Vector3(-2.075, 1.9, corridor_z), _panel_material)
-		_add_box(self, "CorridorStarboardPanel_%02d" % index, Vector3(0.045, 1.65, 1.45), Vector3(2.075, 1.9, corridor_z), _panel_material)
-
-	# Ceiling strips and low-intensity guide lights.
-	for index in range(5):
-		var light_z := 8.0 + float(index) * 4.0
+	for index in range(10):
+		var light_z := 9.0 + float(index) * 7.2
 		_add_box(self, "CorridorCeilingStrip_%02d" % index, Vector3(1.2, 0.055, 0.24), Vector3(0.0, 3.36, light_z), _cyan_material)
 		var corridor_light := OmniLight3D.new()
 		corridor_light.name = "CorridorLight_%02d" % index
@@ -338,50 +347,113 @@ func _build_maintenance_corridor() -> void:
 		corridor_light.shadow_enabled = false
 		add_child(corridor_light)
 
-	# Entrance sliding panels retract into the side pockets when open.
-	var entrance_door := Node3D.new()
-	entrance_door.name = "EngineeringEntranceBulkhead"
-	var left_panel := _add_box(entrance_door, "LeftPanel", Vector3(1.38, 2.8, 0.16), Vector3(-2.0, 1.4, 0.0), _steel_material, true) as StaticBody3D
-	var right_panel := _add_box(entrance_door, "RightPanel", Vector3(1.38, 2.8, 0.16), Vector3(2.0, 1.4, 0.0), _steel_material, true) as StaticBody3D
-	_add_box(left_panel, "PanelInset", Vector3(1.18, 2.48, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
-	_add_box(right_panel, "PanelInset", Vector3(1.18, 2.48, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
-	entrance_door.position = Vector3(0.0, 0.0, 5.85)
-	entrance_door.set_script(load("res://scripts/sliding_bulkhead.gd"))
-	entrance_door.set("initially_open", true)
+	# Room entrances: Crew Quarters is moved into the port-side residential wing.
+	_build_section_bulkhead("CrewQuarters", -1.0, CREW_Z, "CREW QUARTERS", "Residential section access.", true)
+	_build_section_bulkhead("LifeSupport", 1.0, LIFE_SUPPORT_Z, "LIFE SUPPORT", "Oxygen regulation and atmosphere control.", true)
+	_build_section_bulkhead("MedicalBay", 1.0, MEDICAL_Z, "MEDICAL BAY", "Medical systems and emergency treatment.", true)
+	_build_section_bulkhead("EngineRoom", -1.0, ENGINE_Z, "ENGINE ROOM", "Main propulsion and reactor maintenance.", true)
+	_build_section_bulkhead("Communications", -1.0, COMMS_Z, "COMMUNICATIONS", "Signal routing and long-range transmission.", true)
 
-	var door_control := _add_box(self, "EntranceDoorControl", Vector3(0.28, 0.5, 0.14), Vector3(-1.78, 1.42, 5.55), _panel_light_material, true) as StaticBody3D
-	door_control.add_to_group("interactable")
-	door_control.set_meta("interaction_title", "ENGINEERING BULKHEAD")
-	door_control.set_meta("interaction_description", "Operate the sliding maintenance bulkhead.")
-	door_control.set_meta("interaction_kind", "door_control")
-	door_control.set_meta("door_controller", entrance_door)
-	_add_box(door_control, "ControlScreen", Vector3(0.19, 0.22, 0.035), Vector3(0.0, 0.08, -0.09), _cyan_material)
-
-	# The far bulkhead is a two-panel door; its wider travel clears the 4.4 m route.
-	var far_door_controller := Node3D.new()
-	far_door_controller.name = "CrewQuartersBulkhead"
-	var far_left_panel := _add_box(far_door_controller, "LeftPanel", Vector3(2.2, 3.3, 0.16), Vector3(-1.1, 1.65, 0.0), _steel_material, true) as StaticBody3D
-	var far_right_panel := _add_box(far_door_controller, "RightPanel", Vector3(2.2, 3.3, 0.16), Vector3(1.1, 1.65, 0.0), _steel_material, true) as StaticBody3D
-	_add_box(far_left_panel, "PanelInset", Vector3(1.98, 2.96, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
-	_add_box(far_right_panel, "PanelInset", Vector3(1.98, 2.86, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
-	far_door_controller.position = Vector3(0.0, 0.0, 26.15)
-	far_door_controller.set_script(load("res://scripts/sliding_bulkhead.gd"))
-	far_door_controller.set("initially_open", false)
-	far_door_controller.set("open_offset", 3.35)
-	far_door_controller.set("closed_offset", 1.1)
-
-	# Mount the control flush against the corridor's starboard wall (inner face x=2.1).
-	var far_door_control := _add_box(self, "CrewQuartersDoorControl", Vector3(0.36, 0.58, 0.16), Vector3(2.02, 1.42, 25.25), _panel_light_material, true, PI / 2.0) as StaticBody3D
-	far_door_control.add_to_group("interactable")
-	far_door_control.set_meta("interaction_title", "CREW QUARTERS BULKHEAD")
-	far_door_control.set_meta("interaction_description", "Crew quarters bulkhead sealed. Operate this wall control to open it.")
-	far_door_control.set_meta("interaction_kind", "door_control")
-	far_door_control.set_meta("door_controller", far_door_controller)
-	_add_box(far_door_control, "ControlScreen", Vector3(0.16, 0.22, 0.035), Vector3(0.0, 0.08, -0.09), _cyan_material)
-
-	add_child(entrance_door)
-	add_child(far_door_controller)
+	# Dedicated section scenes are physically separate spaces, not consoles in Engineering.
 	var crew_quarters := CREW_QUARTERS_SCENE.instantiate() as Node3D
 	crew_quarters.name = "CrewQuarters"
-	crew_quarters.position = Vector3(0.0, 0.0, 33.65)
+	crew_quarters.position = Vector3(-10.35, 0.0, CREW_Z)
+	crew_quarters.rotation.y = -PI / 2.0
 	add_child(crew_quarters)
+
+	var life_support_room := LIFE_SUPPORT_SCENE.instantiate() as Node3D
+	life_support_room.position = Vector3(10.35, 0.0, LIFE_SUPPORT_Z)
+	life_support_room.rotation.y = PI / 2.0
+	add_child(life_support_room)
+
+	var medical_room := MEDICAL_SCENE.instantiate() as Node3D
+	medical_room.position = Vector3(10.35, 0.0, MEDICAL_Z)
+	medical_room.rotation.y = PI / 2.0
+	add_child(medical_room)
+
+	var engine_room := ENGINE_SCENE.instantiate() as Node3D
+	engine_room.position = Vector3(-10.35, 0.0, ENGINE_Z)
+	engine_room.rotation.y = -PI / 2.0
+	add_child(engine_room)
+
+	var communications_room := COMMUNICATIONS_SCENE.instantiate() as Node3D
+	communications_room.position = Vector3(-10.35, 0.0, COMMS_Z)
+	communications_room.rotation.y = -PI / 2.0
+	add_child(communications_room)
+
+	# The Command Deck terminates the central spine and has a full-width entrance.
+	_add_box(self, "CommandApproachPortWall", Vector3(7.8, 3.5, 0.2), Vector3(-6.1, 1.75, CORRIDOR_END), _wall_material, true)
+	_add_box(self, "CommandApproachStarboardWall", Vector3(7.8, 3.5, 0.2), Vector3(6.1, 1.75, CORRIDOR_END), _wall_material, true)
+	_build_end_bulkhead()
+	var command_room := COMMAND_SCENE.instantiate() as Node3D
+	command_room.position = Vector3(0.0, 0.0, 91.0)
+	add_child(command_room)
+
+
+func _build_corridor_wall(side: float, door_positions: Array, corridor_start: float, corridor_end: float, door_half_width: float) -> void:
+	var cursor := corridor_start
+	for index in range(door_positions.size()):
+		var door_z := float(door_positions[index])
+		var segment_end := door_z - door_half_width
+		var segment_length := segment_end - cursor
+		if segment_length > 0.1:
+			_add_box(self, "CorridorWall_%s_%02d" % ["Port" if side < 0.0 else "Starboard", index], Vector3(0.2, 3.5, segment_length), Vector3(side * 2.2, 1.75, cursor + segment_length * 0.5), _wall_material, true)
+		cursor = door_z + door_half_width
+	var final_length := corridor_end - cursor
+	if final_length > 0.1:
+		_add_box(self, "CorridorWall_%s_End" % ["Port" if side < 0.0 else "Starboard"], Vector3(0.2, 3.5, final_length), Vector3(side * 2.2, 1.75, cursor + final_length * 0.5), _wall_material, true)
+
+
+func _build_section_bulkhead(section_id: String, side: float, door_z: float, section_title: String, description: String, initially_open: bool) -> void:
+	var controller := Node3D.new()
+	controller.name = section_id + "Bulkhead"
+	controller.position = Vector3(side * 2.2, 0.0, door_z)
+	controller.rotation.y = PI / 2.0
+	controller.set_script(load("res://scripts/sliding_bulkhead.gd"))
+	controller.set("initially_open", initially_open)
+	controller.set("open_offset", 3.35)
+	controller.set("closed_offset", 1.1)
+	var left_panel := _add_box(controller, "LeftPanel", Vector3(2.2, 3.1, 0.16), Vector3(-1.1, 1.55, 0.0), _steel_material, true) as StaticBody3D
+	var right_panel := _add_box(controller, "RightPanel", Vector3(2.2, 3.1, 0.16), Vector3(1.1, 1.55, 0.0), _steel_material, true) as StaticBody3D
+	_add_box(left_panel, "PanelInset", Vector3(1.98, 2.76, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
+	_add_box(right_panel, "PanelInset", Vector3(1.98, 2.76, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
+	add_child(controller)
+
+	var control := _add_box(self, section_id + "DoorControl", Vector3(0.36, 0.58, 0.16), Vector3(side * 2.02, 1.42, door_z - 2.85), _panel_light_material, true, PI / 2.0 if side > 0.0 else -PI / 2.0) as StaticBody3D
+	control.add_to_group("interactable")
+	control.set_meta("interaction_title", section_title + " BULKHEAD")
+	control.set_meta("interaction_description", description)
+	control.set_meta("interaction_kind", "door_control")
+	control.set_meta("door_controller", controller)
+	_add_box(control, "ControlScreen", Vector3(0.16, 0.22, 0.035), Vector3(0.0, 0.08, -0.09), _cyan_material)
+
+
+func _build_end_bulkhead() -> void:
+	var controller := Node3D.new()
+	controller.name = "CommandDeckBulkhead"
+	controller.position = Vector3(0.0, 0.0, 82.0)
+	controller.set_script(load("res://scripts/sliding_bulkhead.gd"))
+	controller.set("initially_open", true)
+	controller.set("open_offset", 3.35)
+	controller.set("closed_offset", 1.1)
+	var left_panel := _add_box(controller, "LeftPanel", Vector3(2.2, 3.1, 0.16), Vector3(-1.1, 1.55, 0.0), _steel_material, true) as StaticBody3D
+	var right_panel := _add_box(controller, "RightPanel", Vector3(2.2, 3.1, 0.16), Vector3(1.1, 1.55, 0.0), _steel_material, true) as StaticBody3D
+	_add_box(left_panel, "PanelInset", Vector3(1.98, 2.76, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
+	_add_box(right_panel, "PanelInset", Vector3(1.98, 2.76, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
+	add_child(controller)
+	var control := _add_box(self, "CommandDeckDoorControl", Vector3(0.36, 0.58, 0.16), Vector3(2.02, 1.42, 80.9), _panel_light_material, true, PI / 2.0) as StaticBody3D
+	control.add_to_group("interactable")
+	control.set_meta("interaction_title", "COMMAND DECK BULKHEAD")
+	control.set_meta("interaction_description", "Operate the command deck access bulkhead.")
+	control.set_meta("interaction_kind", "door_control")
+	control.set_meta("door_controller", controller)
+	_add_box(control, "ControlScreen", Vector3(0.16, 0.22, 0.035), Vector3(0.0, 0.08, -0.09), _cyan_material)
+
+
+func _build_maintenance_corridor() -> void:
+	# Backward-compatible entry point retained for the existing _ready() call.
+	_build_ship_layout()
+
+
+func _build_ship_layout() -> void:
+	_build_maintenance_corridor()
