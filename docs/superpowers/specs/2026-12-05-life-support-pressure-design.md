@@ -12,7 +12,7 @@ The player diagnoses unstable oxygen pressure and manually rotates four valves, 
 3. Pressure regulator — HALF
 4. Distribution — OPEN
 
-Each valve has three positions: CLOSED, HALF, OPEN. The player taps a large rotate control to cycle positions and confirms the setting. Incorrect settings show a pressure warning and can be corrected without losing previously locked valves. Correct steps persist when the panel is closed and reopened during the scene session.
+Each valve has three positions: CLOSED, HALF, OPEN. Every valve starts in a deliberately incorrect position. The player taps a large rotate control to cycle positions and confirms the setting. Incorrect settings show a pressure warning and can be corrected without losing previously locked valves. Correct steps persist when the panel is closed and reopened during the scene session.
 
 ## Integration
 - Add a task configuration `life_support_pressure` to the shared repair panel.
