@@ -449,11 +449,3 @@ func _build_end_bulkhead() -> void:
 	control.set_meta("door_controller", controller)
 	_add_box(control, "ControlScreen", Vector3(0.16, 0.22, 0.035), Vector3(0.0, 0.08, -0.09), _cyan_material)
 
-
-func _build_maintenance_corridor() -> void:
-	# Backward-compatible entry point retained for the existing _ready() call.
-	_build_ship_layout()
-
-
-func _build_ship_layout() -> void:
-	_build_maintenance_corridor()
