@@ -214,7 +214,7 @@ func _create_station(station_name: String, station_text: String, station_positio
 func _build_repair_stations() -> void:
 	# Stations face inward toward the central walkway.
 	_create_station("ElectricalStation", "ELECTRICAL\\nSYSTEM", Vector3(-7.75, 0.0, -2.25), PI / 2.0, Color(0.25, 0.8, 1.0), _cyan_material, "electrical_junction")
-	_create_station("LifeSupportStation", "LIFE SUPPORT", Vector3(7.75, 0.0, -2.25), -PI / 2.0, Color(0.35, 1.0, 0.72), _cyan_material)
+	_create_station("LifeSupportStation", "LIFE SUPPORT", Vector3(7.75, 0.0, -2.25), -PI / 2.0, Color(0.35, 1.0, 0.72), _cyan_material, "life_support_pressure")
 	_create_station("EngineStation", "ENGINE CONTROL", Vector3(0.0, 0.0, -4.75), 0.0, Color(1.0, 0.58, 0.2), _amber_material)
 
 

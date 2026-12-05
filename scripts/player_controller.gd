@@ -290,10 +290,21 @@ func _build_repair_task_ui(layer: CanvasLayer) -> void:
 
 
 func _on_repair_task_completed(task_id: String) -> void:
-	if task_id != "electrical_junction" or not is_instance_valid(active_repair_target):
+	if not is_instance_valid(active_repair_target):
 		return
+	var restored_description := ""
+	var restored_message := ""
+	match task_id:
+		"electrical_junction":
+			restored_description = "Electrical distribution restored. System stable and operational."
+			restored_message = "ELECTRICAL SYSTEM RESTORED\nAll junction circuits are stable."
+		"life_support_pressure":
+			restored_description = "Life support pressure restored. Oxygen distribution stable and breathable."
+			restored_message = "LIFE SUPPORT RESTORED\nOxygen pressure is stable throughout the deck."
+		_:
+			return
 	active_repair_target.set_meta("repair_progress", 100)
-	active_repair_target.set_meta("interaction_description", "Electrical distribution restored. System stable and operational.")
+	active_repair_target.set_meta("interaction_description", restored_description)
 	var station_root := active_repair_target.get_parent()
 	if is_instance_valid(station_root):
 		var station_glow := station_root.get_node_or_null("StationGlow") as OmniLight3D
@@ -301,7 +312,7 @@ func _on_repair_task_completed(task_id: String) -> void:
 			station_glow.light_color = Color("#55F0A0")
 			station_glow.light_energy = 0.9
 	if is_instance_valid(prompt_label):
-		prompt_label.text = "ELECTRICAL SYSTEM RESTORED\nAll junction circuits are stable."
+		prompt_label.text = restored_message
 	_update_hud()
 	_update_interaction_target()
 	active_repair_target = null

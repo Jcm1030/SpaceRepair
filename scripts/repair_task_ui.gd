@@ -12,6 +12,17 @@ const TASKS: Dictionary = {
 			"AUX": "PORT 04",
 			"RETURN": "PORT 02"
 		}
+	},
+	"life_support_pressure": {
+		"title": "LIFE SUPPORT // PRESSURE REGULATION",
+		"instruction": "Restore oxygen flow in the correct order. Rotate each valve to the requested position, then lock it in.",
+		"type": "valve_sequence",
+		"steps": [
+			{"valve": "BYPASS ISOLATION", "position": "CLOSED", "index": 0},
+			{"valve": "OXYGEN INTAKE", "position": "OPEN", "index": 2},
+			{"valve": "PRESSURE REGULATOR", "position": "HALF", "index": 1},
+			{"valve": "DISTRIBUTION", "position": "OPEN", "index": 2}
+		]
 	}
 }
 
@@ -29,6 +40,8 @@ const PORT_MARKERS: Dictionary = {
 	"PORT 04": "● GREEN"
 }
 
+const VALVE_POSITIONS: Array[String] = ["CLOSED", "HALF", "OPEN"]
+
 var _active_task_id: String = ""
 var _selected_source: String = ""
 var _completed_connections: Dictionary = {}
@@ -38,6 +51,13 @@ var _status_label: Label
 var _progress_label: Label
 var _heading_label: Label
 var _instruction_label: Label
+var _wire_columns: HBoxContainer
+var _valve_panel: VBoxContainer
+var _valve_name_label: Label
+var _valve_position_button: Button
+var _valve_confirm_button: Button
+var _valve_position_index: int = 0
+var _completed_valve_steps: Dictionary = {}
 
 
 func _ready() -> void:
@@ -55,9 +75,18 @@ func open_task(task_id: String) -> void:
 	_selected_source = ""
 	_heading_label.text = str(TASKS[task_id]["title"])
 	_instruction_label.text = str(TASKS[task_id]["instruction"])
-	if not _completed_connections.has(task_id):
-		_completed_connections[task_id] = []
-	_refresh_buttons()
+	var task_type := str(TASKS[task_id].get("type", "wiring"))
+	_wire_columns.visible = task_type == "wiring"
+	_valve_panel.visible = task_type == "valve_sequence"
+	if task_type == "valve_sequence":
+		if not _completed_valve_steps.has(task_id):
+			_completed_valve_steps[task_id] = 0
+		_valve_position_index = 0
+		_refresh_valve_task()
+	else:
+		if not _completed_connections.has(task_id):
+			_completed_connections[task_id] = []
+		_refresh_buttons()
 	visible = true
 	get_tree().paused = true
 
@@ -109,9 +138,11 @@ func _build_ui() -> void:
 	content.add_child(_instruction_label)
 
 	var columns := HBoxContainer.new()
+	columns.name = "WireMatchingColumns"
 	columns.add_theme_constant_override("separation", 18)
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(columns)
+	_wire_columns = columns
 
 	var source_column := VBoxContainer.new()
 	source_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -151,6 +182,39 @@ func _build_ui() -> void:
 		destination_column.add_child(destination_button)
 		_destination_buttons[port] = destination_button
 
+	var valve_panel := VBoxContainer.new()
+	valve_panel.name = "ValveSequencePanel"
+	valve_panel.visible = false
+	valve_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	valve_panel.add_theme_constant_override("separation", 16)
+	content.add_child(valve_panel)
+	_valve_panel = valve_panel
+
+	_valve_name_label = Label.new()
+	_valve_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_valve_name_label.add_theme_font_size_override("font_size", 21)
+	_valve_name_label.add_theme_color_override("font_color", Color("#65E7F5"))
+	valve_panel.add_child(_valve_name_label)
+
+	var valve_help := Label.new()
+	valve_help.text = "Tap ROTATE VALVE to cycle CLOSED → HALF → OPEN. Confirm the requested setting before moving to the next valve."
+	valve_help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	valve_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	valve_help.add_theme_color_override("font_color", Color("#B9C9D4"))
+	valve_panel.add_child(valve_help)
+
+	_valve_position_button = Button.new()
+	_valve_position_button.text = "ROTATE VALVE: CLOSED"
+	_valve_position_button.custom_minimum_size = Vector2(0.0, 76.0)
+	_valve_position_button.pressed.connect(_cycle_valve_position)
+	valve_panel.add_child(_valve_position_button)
+
+	_valve_confirm_button = Button.new()
+	_valve_confirm_button.text = "LOCK VALVE POSITION"
+	_valve_confirm_button.custom_minimum_size = Vector2(0.0, 64.0)
+	_valve_confirm_button.pressed.connect(_confirm_valve_position)
+	valve_panel.add_child(_valve_confirm_button)
+
 	_status_label = Label.new()
 	_status_label.text = "DIAGNOSTIC: FOUR CIRCUITS DISCONNECTED"
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -168,6 +232,60 @@ func _build_ui() -> void:
 	exit_button.custom_minimum_size = Vector2(0.0, 48.0)
 	exit_button.pressed.connect(close_task)
 	content.add_child(exit_button)
+
+
+func _refresh_valve_task() -> void:
+	var steps: Array = TASKS[_active_task_id]["steps"]
+	var completed_count := int(_completed_valve_steps.get(_active_task_id, 0))
+	if completed_count >= steps.size():
+		_valve_name_label.text = "PRESSURE SYSTEM STABILIZED"
+		_valve_position_button.disabled = true
+		_valve_confirm_button.disabled = true
+		_progress_label.text = "VALVES CONFIGURED: %d / %d" % [completed_count, steps.size()]
+		return
+
+	var step: Dictionary = steps[completed_count]
+	_valve_name_label.text = "STEP %d / %d — %s" % [completed_count + 1, steps.size(), str(step["valve"])]
+	_valve_position_button.text = "ROTATE VALVE: %s" % VALVE_POSITIONS[_valve_position_index]
+	_valve_position_button.disabled = false
+	_valve_confirm_button.disabled = false
+	_progress_label.text = "VALVES CONFIGURED: %d / %d" % [completed_count, steps.size()]
+
+
+func _cycle_valve_position() -> void:
+	if _active_task_id.is_empty():
+		return
+	if str(TASKS[_active_task_id].get("type", "")) != "valve_sequence":
+		return
+	var steps: Array = TASKS[_active_task_id]["steps"]
+	var completed_count := int(_completed_valve_steps.get(_active_task_id, 0))
+	if completed_count >= steps.size():
+		return
+	_valve_position_index = (_valve_position_index + 1) % VALVE_POSITIONS.size()
+	_valve_position_button.text = "ROTATE VALVE: %s" % VALVE_POSITIONS[_valve_position_index]
+
+
+func _confirm_valve_position() -> void:
+	if _active_task_id.is_empty():
+		return
+	var steps: Array = TASKS[_active_task_id]["steps"]
+	var completed_count := int(_completed_valve_steps.get(_active_task_id, 0))
+	if completed_count >= steps.size():
+		return
+	var step: Dictionary = steps[completed_count]
+	var expected_index := int(step["index"])
+	if _valve_position_index != expected_index:
+		_status_label.text = "PRESSURE WARNING: %s MUST BE %s. ADJUST AND RETRY." % [str(step["valve"]), str(step["position"])]
+		return
+
+	completed_count += 1
+	_completed_valve_steps[_active_task_id] = completed_count
+	_status_label.text = "%s VALVE LOCKED AT %s." % [str(step["valve"]), str(step["position"])]
+	_valve_position_index = 0
+	_refresh_valve_task()
+	if completed_count == steps.size():
+		_status_label.text = "OXYGEN PRESSURE STABLE // LIFE SUPPORT RESTORED"
+		task_completed.emit(_active_task_id)
 
 
 func _select_source(source: String) -> void:
