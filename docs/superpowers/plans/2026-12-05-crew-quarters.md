@@ -1,6 +1,6 @@
 # Crew Quarters Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Build a seamless, abandoned Crew Quarters beyond the maintenance corridor with an operable bulkhead, environmental clues, a recovered crew log, and a sealed restricted area.
 
@@ -42,28 +42,28 @@
 - Produces: scanner clue in group `scan_clue` with `scan_id = "crew_quarters_disturbance_01"`, title, description, category, and `scan_hidden = true`.
 - Produces: interactable restricted door body with `interaction_kind = "locked_door"`.
 
-- [ ] **Step 1: Define the scene contract and verify it statically**
+- [x] **Step 1: Define the scene contract and verify it statically**
   - Check the new scene root is `Node3D` and attaches `scripts/crew_quarters.gd`.
   - Check all interactables use the existing `interactable` group and metadata names consumed by `player_controller.gd`.
   - Check the scanner clue uses a unique non-empty ID and all required scanner metadata.
 
-- [ ] **Step 2: Implement the room shell and walkable layout**
+- [x] **Step 2: Implement the room shell and walkable layout**
   - Add floor, side walls, ceiling, and far wall with collision.
   - Align the entrance opening to a 4.4 m width and the corridor's 3.3 m clear height; keep floor at local Y=0.
   - Build a central common room with side sleeping cabins and an obvious clear central route.
 
-- [ ] **Step 3: Add restrained abandoned environmental details**
+- [x] **Step 3: Add restrained abandoned environmental details**
   - Add cabin bunks, lockers, open storage, scattered personal effects, a dropped medical kit/datapad, and one or two displaced/overturned objects.
   - Use visual-only geometry for small props; add collision only to large props that can obstruct movement.
   - Add subdued emergency light fixtures, a small number of low-energy lights, and failed/dark fixtures.
 
-- [ ] **Step 4: Add crew terminal, clue, and restricted section**
+- [x] **Step 4: Add crew terminal, clue, and restricted section**
   - Add a terminal console body with the `crew_terminal` interaction kind.
   - Add the scanner clue `crew_quarters_disturbance_01` with concise evidence that the crew heard the signal and were instructed to stay clear of a restricted section.
   - Add a visible sealed restricted door and interactable access-denied body.
   - Statically verify room bounds, object placement, collision intent, interaction metadata, and clue uniqueness.
 
-- [ ] **Step 5: Commit the self-contained scene**
+- [x] **Step 5: Commit the self-contained scene**
   - Commit `scripts/crew_quarters.gd` and `scenes/crew_quarters.tscn` as `feat: add abandoned crew quarters scene`.
 
 ### Task 2: Extend the corridor bulkhead and connect the new scene
@@ -77,21 +77,21 @@
 - Produces: a far corridor bulkhead with two physical sliding panels and a nearby `door_control` body.
 - Produces: an instance of `CrewQuarters` centered at local `(0, 0, 26.0)` or a statically verified adjusted transform that aligns the entrance with the existing far bulkhead at Z=25.55.
 
-- [ ] **Step 1: Verify the existing far-door boundary and placement**
+- [x] **Step 1: Verify the existing far-door boundary and placement**
   - Assert the corridor floor spans Z=6 through Z=26 and the far bulkhead currently sits at Z=25.55.
   - Derive the Crew Quarters entrance transform so its floor overlaps the corridor floor slightly and its entrance aligns with the 4.4 m corridor width.
 
-- [ ] **Step 2: Replace the permanent far barrier with a two-panel sliding bulkhead**
+- [x] **Step 2: Replace the permanent far barrier with a two-panel sliding bulkhead**
   - Use two `StaticBody3D` panels and the existing sliding controller pattern.
   - Start closed; open/retract far enough to clear the central route without leaving the corridor unsealed when closed.
   - Place the control on a side wall reachable from the corridor and mark it `interactable` / `door_control` with the controller reference.
 
-- [ ] **Step 3: Instance the Crew Quarters scene beyond the bulkhead**
+- [x] **Step 3: Instance the Crew Quarters scene beyond the bulkhead**
   - Preload `res://scenes/crew_quarters.tscn` and add one instance from `_build_maintenance_corridor()`.
   - Keep the room entrance open behind the far bulkhead; do not add a loading screen or scene transition.
   - Verify static placement, doorway width, floor continuity, and no duplicate parenting.
 
-- [ ] **Step 4: Commit the connection**
+- [x] **Step 4: Commit the connection**
   - Commit as `feat: connect crew quarters beyond maintenance corridor`.
 
 ### Task 3: Integrate the crew terminal into the existing player interaction UI
@@ -103,20 +103,20 @@
 - Consumes: `interaction_kind = "crew_terminal"` and terminal metadata from Task 1.
 - Produces: `_terminal_records()` remains unchanged for the engineering archive; crew terminal opens a dedicated crew-log display using the existing terminal overlay and close behavior.
 
-- [ ] **Step 1: Add a focused interaction test/check for the new kind**
+- [x] **Step 1: Add a focused interaction test/check for the new kind**
   - Verify `_interact()` has a `crew_terminal` branch that does not change the behavior of existing `terminal`, `station`, `tool`, `door_control`, or `locked_door` branches.
   - Verify the crew log overlay can be closed through the existing close control and unpauses the game.
 
-- [ ] **Step 2: Implement the crew terminal record content**
+- [x] **Step 2: Implement the crew terminal record content**
   - Add one short recovered log entry, attributed to a crew member, about the signal response and an instruction to remain clear of a restricted section.
   - Keep the text ambiguous and avoid revealing ORPHEUS's full role or the final mystery.
   - Set the terminal heading/body and show the existing terminal overlay; do not add a second overlay system.
 
-- [ ] **Step 3: Statically verify interaction compatibility**
+- [x] **Step 3: Statically verify interaction compatibility**
   - Check the target is still a `StaticBody3D` accepted by the existing raycast.
   - Check the crew terminal is reachable within 3.2 m from the clear route and its interaction metadata matches the new branch.
 
-- [ ] **Step 4: Commit the interaction integration**
+- [x] **Step 4: Commit the interaction integration**
   - Commit as `feat: add recoverable crew quarters log`.
 
 ### Task 4: Static verification and phase report
@@ -124,7 +124,7 @@
 **Files:**
 - Create: `docs/phase-15-crew-quarters.md`
 
-- [ ] **Step 1: Run static acceptance checks**
+- [x] **Step 1: Run static acceptance checks**
   - Verify the room scene and script paths exist and are referenced by the deck.
   - Verify the far bulkhead has two panels, controller, reachable control, and closed initial state.
   - Verify floor/wall/ceiling collision and the room-to-corridor seam dimensions.
@@ -133,9 +133,9 @@
   - Verify existing scanner and engineering interactions remain present.
   - Verify no project dependencies or paid/external assets were added.
 
-- [ ] **Step 2: Record limitations and Android runtime checklist**
+- [x] **Step 2: Record limitations and Android runtime checklist**
   - Document static checks and explicitly state that Godot parsing/runtime was not executed in this environment.
   - Ask the user to test walking from Engineering Deck through the corridor, opening the far bulkhead, navigating the common room/cabins, reading the crew log, scanning the clue, and confirming restricted access remains sealed.
 
-- [ ] **Step 3: Commit the report**
+- [x] **Step 3: Commit the report**
   - Commit as `docs: record phase 15 crew quarters implementation`.
