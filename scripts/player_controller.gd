@@ -41,6 +41,8 @@ var terminal_page_label: Label
 var terminal_previous_button: Button
 var terminal_next_button: Button
 var terminal_record_index: int = 0
+var repair_task_ui: Node
+var active_repair_target: StaticBody3D
 var first_person_arms: Node3D
 var multi_tool: Node3D
 var arm_sway_time: float = 0.0
@@ -276,6 +278,33 @@ func _build_interaction_ui() -> void:
 	_build_pause_ui(layer)
 	_build_mission_complete_ui(layer)
 	_build_terminal_ui(layer)
+	_build_repair_task_ui(layer)
+
+
+func _build_repair_task_ui(layer: CanvasLayer) -> void:
+	var repair_script: Script = load("res://scripts/repair_task_ui.gd")
+	repair_task_ui = repair_script.new() as Control
+	repair_task_ui.name = "RepairTaskUI"
+	layer.add_child(repair_task_ui)
+	repair_task_ui.connect("task_completed", _on_repair_task_completed)
+
+
+func _on_repair_task_completed(task_id: String) -> void:
+	if task_id != "electrical_junction" or not is_instance_valid(active_repair_target):
+		return
+	active_repair_target.set_meta("repair_progress", 100)
+	active_repair_target.set_meta("interaction_description", "Electrical distribution restored. System stable and operational.")
+	var station_root := active_repair_target.get_parent()
+	if is_instance_valid(station_root):
+		var station_glow := station_root.get_node_or_null("StationGlow") as OmniLight3D
+		if is_instance_valid(station_glow):
+			station_glow.light_color = Color("#55F0A0")
+			station_glow.light_energy = 0.9
+	if is_instance_valid(prompt_label):
+		prompt_label.text = "ELECTRICAL SYSTEM RESTORED\nAll junction circuits are stable."
+	_update_hud()
+	_update_interaction_target()
+	active_repair_target = null
 
 
 func _setup_scanner() -> void:
@@ -899,7 +928,11 @@ func _update_interaction_target() -> void:
 		if str(current_target.get_meta("interaction_kind", "")) == "station":
 			var progress := int(current_target.get_meta("repair_progress", 0))
 			description += "\nIntegrity restored: %d%%" % progress
-			interact_button.text = "REPAIR" if progress < 100 else "RESTORED"
+			if not str(current_target.get_meta("repair_task_id", "")).is_empty() and progress < 100:
+				description += "\nManual wiring repair required."
+				interact_button.text = "OPEN PANEL"
+			else:
+				interact_button.text = "REPAIR" if progress < 100 else "RESTORED"
 			interact_button.disabled = progress >= 100
 		else:
 			interact_button.text = "INTERACT"
@@ -948,17 +981,26 @@ func _interact() -> void:
 			prompt_label.text = "SYSTEM RESTORED\nThis station is fully operational."
 			return
 
+		var repair_task_id := str(current_target.get_meta("repair_task_id", ""))
+		if not repair_task_id.is_empty():
+			if is_instance_valid(repair_task_ui):
+				active_repair_target = current_target
+				repair_task_ui.call("open_task", repair_task_id)
+			else:
+				prompt_label.text = "REPAIR PANEL OFFLINE"
+			return
+
 		if is_instance_valid(multi_tool) and multi_tool.has_method("activate"):
 			multi_tool.activate()
 		var station_step := int(current_target.get_meta("repair_step", repair_step))
 		progress = mini(progress + maxi(station_step, 1), 100)
 		current_target.set_meta("repair_progress", progress)
-		var station := str(current_target.get_meta("interaction_title", "SYSTEM"))
+		var station_name := str(current_target.get_meta("interaction_title", "SYSTEM"))
 		if progress >= 100:
 			current_target.set_meta("interaction_description", "System restored and operational.")
-			prompt_label.text = "%s RESTORED\nRepair complete. Move to the next system." % station
+			prompt_label.text = "%s RESTORED\nRepair complete. Move to the next system." % station_name
 		else:
-			prompt_label.text = "REPAIRING: %s\nSystem integrity: %d%%" % [station, progress]
+			prompt_label.text = "REPAIRING: %s\nSystem integrity: %d%%" % [station_name, progress]
 		_update_hud()
 		_update_interaction_target()
 

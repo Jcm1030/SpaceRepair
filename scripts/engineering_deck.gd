@@ -166,7 +166,7 @@ func _build_ceiling_lighting() -> void:
 		add_child(light)
 
 
-func _create_station(station_name: String, station_text: String, station_position: Vector3, station_rotation: float, accent: Color, accent_material: Material) -> void:
+func _create_station(station_name: String, station_text: String, station_position: Vector3, station_rotation: float, accent: Color, accent_material: Material, repair_task_id: String = "") -> void:
 	var station := Node3D.new()
 	station.name = station_name
 	station.position = station_position
@@ -181,6 +181,8 @@ func _create_station(station_name: String, station_text: String, station_positio
 	console_body.set_meta("interaction_kind", "station")
 	console_body.set_meta("repair_progress", 0)
 	console_body.set_meta("repair_step", 25)
+	if not repair_task_id.is_empty():
+		console_body.set_meta("repair_task_id", repair_task_id)
 	_add_box(station, "ConsoleFoot", Vector3(1.9, 0.12, 0.9), Vector3(0.0, 0.08, 0.0), _dark_material)
 	_add_box(station, "ConsoleArmor", Vector3(1.82, 0.12, 0.86), Vector3(0.0, 0.19, 0.0), _steel_material)
 	_add_box(station, "ConsoleScreen", Vector3(1.38, 0.72, 0.075), Vector3(0.0, 1.42, 0.405), _screen_material)
@@ -211,7 +213,7 @@ func _create_station(station_name: String, station_text: String, station_positio
 
 func _build_repair_stations() -> void:
 	# Stations face inward toward the central walkway.
-	_create_station("ElectricalStation", "ELECTRICAL\\nSYSTEM", Vector3(-7.75, 0.0, -2.25), PI / 2.0, Color(0.25, 0.8, 1.0), _cyan_material)
+	_create_station("ElectricalStation", "ELECTRICAL\\nSYSTEM", Vector3(-7.75, 0.0, -2.25), PI / 2.0, Color(0.25, 0.8, 1.0), _cyan_material, "electrical_junction")
 	_create_station("LifeSupportStation", "LIFE SUPPORT", Vector3(7.75, 0.0, -2.25), -PI / 2.0, Color(0.35, 1.0, 0.72), _cyan_material)
 	_create_station("EngineStation", "ENGINE CONTROL", Vector3(0.0, 0.0, -4.75), 0.0, Color(1.0, 0.58, 0.2), _amber_material)
 
