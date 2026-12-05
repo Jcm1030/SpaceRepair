@@ -144,16 +144,6 @@ func _build_scanner_clue() -> void:
 	clue.set_meta("scan_category", "CREW EVIDENCE")
 	clue.set_meta("scan_hidden", true)
 	add_child(clue)
-	var marker := MeshInstance3D.new()
-	marker.name = "SignalResidueMarker"
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.075
-	sphere.height = 0.15
-	sphere.radial_segments = 8
-	sphere.rings = 4
-	marker.mesh = sphere
-	marker.material_override = _cyan
-	clue.add_child(marker)
 
 
 func _build_restricted_section() -> void:
