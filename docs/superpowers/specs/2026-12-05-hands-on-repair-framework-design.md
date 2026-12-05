@@ -17,8 +17,7 @@ Make ship restoration a hands-on activity rather than completing systems by repe
 
 ## Interaction mapping
 | Damaged wire | Match tag | Correct port |
-|---|---|---|---|
-|---|---|
+|---|---|---|
 | BUS A | ▲ AMBER | PORT 03 |
 | BUS B | ■ CYAN | PORT 01 |
 | AUX | ● GREEN | PORT 04 |
