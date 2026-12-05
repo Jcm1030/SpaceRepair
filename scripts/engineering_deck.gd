@@ -323,10 +323,17 @@ func _build_maintenance_corridor() -> void:
 	const ENGINE_Z := 42.0
 	const COMMS_Z := 60.0
 
-	_add_box(self, "MainShipCorridorFloor", Vector3(4.4, 0.2, CORRIDOR_END - CORRIDOR_START), Vector3(0.0, -0.1, (CORRIDOR_START + CORRIDOR_END) * 0.5), _floor_material, true)
+	# Leave a stairwell opening at the Engine Room access point.
+	var stair_start := ENGINE_Z - 4.2
+	var stair_end := ENGINE_Z + 4.2
+	_add_box(self, "MainShipCorridorFloorForward", Vector3(4.4, 0.2, stair_start - CORRIDOR_START), Vector3(0.0, -0.1, (CORRIDOR_START + stair_start) * 0.5), _floor_material, true)
+	_add_box(self, "MainShipCorridorFloorAft", Vector3(4.4, 0.2, CORRIDOR_END - stair_end), Vector3(0.0, -0.1, (stair_end + CORRIDOR_END) * 0.5), _floor_material, true)
+	_add_box(self, "EngineStairwellPortEdge", Vector3(1.0, 0.2, stair_end - stair_start), Vector3(-1.7, -0.1, ENGINE_Z), _floor_material, true)
+	_add_box(self, "EngineStairwellStarboardEdge", Vector3(1.0, 0.2, stair_end - stair_start), Vector3(1.7, -0.1, ENGINE_Z), _floor_material, true)
 	_add_box(self, "MainShipCorridorCeiling", Vector3(4.4, 0.2, CORRIDOR_END - CORRIDOR_START), Vector3(0.0, 3.5, (CORRIDOR_START + CORRIDOR_END) * 0.5), _dark_material, true)
-	_build_corridor_wall(-1.0, [CREW_Z, ENGINE_Z, COMMS_Z], CORRIDOR_START, CORRIDOR_END, DOOR_HALF_WIDTH)
+	_build_corridor_wall(-1.0, [CREW_Z, COMMS_Z], CORRIDOR_START, CORRIDOR_END, DOOR_HALF_WIDTH)
 	_build_corridor_wall(1.0, [LIFE_SUPPORT_Z, MEDICAL_Z], CORRIDOR_START, CORRIDOR_END, DOOR_HALF_WIDTH)
+	_build_lower_engine_access(ENGINE_Z)
 
 	# Main corridor guidance, repeated floor plates and ceiling lights.
 	_add_box(self, "CorridorCenterGuide", Vector3(0.07, 0.025, 74.0), Vector3(0.0, 0.015, 44.0), _cyan_material)
@@ -351,7 +358,6 @@ func _build_maintenance_corridor() -> void:
 	_build_section_bulkhead("CrewQuarters", -1.0, CREW_Z, "CREW QUARTERS", "Residential section access.", true)
 	_build_section_bulkhead("LifeSupport", 1.0, LIFE_SUPPORT_Z, "LIFE SUPPORT", "Oxygen regulation and atmosphere control.", true)
 	_build_section_bulkhead("MedicalBay", 1.0, MEDICAL_Z, "MEDICAL BAY", "Medical systems and emergency treatment.", true)
-	_build_section_bulkhead("EngineRoom", -1.0, ENGINE_Z, "ENGINE ROOM", "Main propulsion and reactor maintenance.", true)
 	_build_section_bulkhead("Communications", -1.0, COMMS_Z, "COMMUNICATIONS", "Signal routing and long-range transmission.", true)
 
 	# Dedicated section scenes are physically separate spaces, not consoles in Engineering.
@@ -372,7 +378,7 @@ func _build_maintenance_corridor() -> void:
 	add_child(medical_room)
 
 	var engine_room := ENGINE_SCENE.instantiate() as Node3D
-	engine_room.position = Vector3(-10.7, 0.0, ENGINE_Z)
+	engine_room.position = Vector3(-10.7, -4.2, ENGINE_Z)
 	engine_room.rotation.y = -PI / 2.0
 	add_child(engine_room)
 
@@ -388,6 +394,38 @@ func _build_maintenance_corridor() -> void:
 	var command_room := COMMAND_SCENE.instantiate() as Node3D
 	command_room.position = Vector3(0.0, 0.0, 90.5)
 	add_child(command_room)
+
+
+
+func _build_lower_engine_access(engine_z: float) -> void:
+	# A full-width stair opening connects the upper corridor to the lower engine deck.
+	var stair_count := 15
+	for index in range(stair_count):
+		var step := _add_box(
+			self,
+			"EngineAccessStep_%02d" % index,
+			Vector3(2.25, 0.35, 0.62),
+			Vector3(0.0, -0.15 - float(index) * 0.28, engine_z - 4.0 + float(index) * 0.5),
+			_steel_material,
+			true
+		)
+		step.add_to_group("walkable_stairs")
+	_add_box(self, "EngineStairPortRail", Vector3(0.12, 1.05, 8.0), Vector3(-1.22, -1.75, engine_z), _steel_material, true)
+	_add_box(self, "EngineStairStarboardRail", Vector3(0.12, 1.05, 8.0), Vector3(1.22, -1.75, engine_z), _steel_material, true)
+
+	# Lower landing meets the Engine Room's east-side doorway.
+	_add_box(self, "LowerEngineLanding", Vector3(6.0, 0.2, 9.0), Vector3(-1.0, -4.3, engine_z), _floor_material, true)
+	_add_box(self, "LowerEngineLandingGuide", Vector3(0.06, 0.025, 7.5), Vector3(-1.0, -4.185, engine_z), _amber_material)
+	_add_box(self, "LowerEngineAccessSign", Vector3(2.2, 0.12, 0.08), Vector3(0.0, 2.9, engine_z - 5.3), _cyan_material)
+	var access_label := Label3D.new()
+	access_label.name = "LowerDeckAccessLabel"
+	access_label.text = "LOWER DECK // ENGINE ACCESS"
+	access_label.position = Vector3(0.0, 3.05, engine_z - 5.3)
+	access_label.font_size = 24
+	access_label.modulate = Color("#36D6F2")
+	access_label.outline_size = 5
+	access_label.pixel_size = 0.004
+	add_child(access_label)
 
 
 func _build_corridor_wall(side: float, door_positions: Array, corridor_start: float, corridor_end: float, door_half_width: float) -> void:
