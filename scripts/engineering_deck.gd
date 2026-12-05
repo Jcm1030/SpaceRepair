@@ -362,22 +362,22 @@ func _build_maintenance_corridor() -> void:
 	add_child(crew_quarters)
 
 	var life_support_room := LIFE_SUPPORT_SCENE.instantiate() as Node3D
-	life_support_room.position = Vector3(10.35, 0.0, LIFE_SUPPORT_Z)
+	life_support_room.position = Vector3(10.7, 0.0, LIFE_SUPPORT_Z)
 	life_support_room.rotation.y = PI / 2.0
 	add_child(life_support_room)
 
 	var medical_room := MEDICAL_SCENE.instantiate() as Node3D
-	medical_room.position = Vector3(10.35, 0.0, MEDICAL_Z)
+	medical_room.position = Vector3(10.7, 0.0, MEDICAL_Z)
 	medical_room.rotation.y = PI / 2.0
 	add_child(medical_room)
 
 	var engine_room := ENGINE_SCENE.instantiate() as Node3D
-	engine_room.position = Vector3(-10.35, 0.0, ENGINE_Z)
+	engine_room.position = Vector3(-10.7, 0.0, ENGINE_Z)
 	engine_room.rotation.y = -PI / 2.0
 	add_child(engine_room)
 
 	var communications_room := COMMUNICATIONS_SCENE.instantiate() as Node3D
-	communications_room.position = Vector3(-10.35, 0.0, COMMS_Z)
+	communications_room.position = Vector3(-10.7, 0.0, COMMS_Z)
 	communications_room.rotation.y = -PI / 2.0
 	add_child(communications_room)
 
@@ -386,7 +386,7 @@ func _build_maintenance_corridor() -> void:
 	_add_box(self, "CommandApproachStarboardWall", Vector3(7.8, 3.5, 0.2), Vector3(6.1, 1.75, CORRIDOR_END), _wall_material, true)
 	_build_end_bulkhead()
 	var command_room := COMMAND_SCENE.instantiate() as Node3D
-	command_room.position = Vector3(0.0, 0.0, 91.0)
+	command_room.position = Vector3(0.0, 0.0, 90.5)
 	add_child(command_room)
 
 

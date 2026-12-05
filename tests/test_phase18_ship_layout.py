@@ -21,8 +21,8 @@ class ShipLayoutTests(unittest.TestCase):
         deck = (ROOT / "scripts" / "engineering_deck.gd").read_text()
         self.assertIn('LIFE_SUPPORT_SCENE', deck)
         self.assertIn('ENGINE_SCENE', deck)
-        self.assertIn('life_support_room.position = Vector3(10.35, 0.0, LIFE_SUPPORT_Z)', deck)
-        self.assertIn('engine_room.position = Vector3(-10.35, 0.0, ENGINE_Z)', deck)
+        self.assertIn('life_support_room.position = Vector3(10.7, 0.0, LIFE_SUPPORT_Z)', deck)
+        self.assertIn('engine_room.position = Vector3(-10.7, 0.0, ENGINE_Z)', deck)
 
     def test_medical_comms_and_command_have_dedicated_scenes(self):
         for filename in ["medical_bay.tscn", "communications_room.tscn", "command_deck.tscn"]:

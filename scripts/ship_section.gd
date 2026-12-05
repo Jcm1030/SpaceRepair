@@ -140,6 +140,7 @@ func _build_station() -> void:
 	var station := Node3D.new()
 	station.name = "PrimaryRepairStation"
 	station.position = Vector3(0.0, 0.0, 4.9)
+	station.rotation.y = PI
 	add_child(station)
 	var body := _add_box(station, "ConsoleBase", Vector3(2.0, 1.15, 0.85), Vector3(0.0, 0.58, 0.0), _hull, true) as StaticBody3D
 	body.add_to_group("interactable")
