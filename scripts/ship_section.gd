@@ -79,6 +79,9 @@ func _build_shell() -> void:
 	_add_box(self, "RoomFloor", Vector3(room_width, 0.2, room_depth), Vector3(0.0, -0.1, 0.25), _floor, true)
 	_add_box(self, "PortWall", Vector3(0.2, 3.5, room_depth), Vector3(-half_width, 1.75, 0.25), _hull, true)
 	_add_box(self, "StarboardWall", Vector3(0.2, 3.5, room_depth), Vector3(half_width, 1.75, 0.25), _hull, true)
+	if section_code == "COMMAND":
+		_build_command_viewport(half_width, half_depth)
+	else:
 	_add_box(self, "RearWall", Vector3(room_width, 3.5, 0.2), Vector3(0.0, 1.75, half_depth), _hull, true)
 	_add_box(self, "EntrancePortWall", Vector3(maxf(half_width - entrance_half_width, 0.1), 3.5, 0.2), Vector3(-(half_width + entrance_half_width) * 0.5, 1.75, -half_depth), _hull, true)
 	_add_box(self, "EntranceStarboardWall", Vector3(maxf(half_width - entrance_half_width, 0.1), 3.5, 0.2), Vector3((half_width + entrance_half_width) * 0.5, 1.75, -half_depth), _hull, true)
@@ -183,3 +186,165 @@ func _build_lighting() -> void:
 		light.omni_range = 5.5
 		light.shadow_enabled = false
 		add_child(light)
+
+func _build_command_viewport(half_width: float, half_depth: float) -> void:
+	# Command Deck only: a wide, clear panoramic window in the rear wall that looks out on open space.
+	var sill_height := 0.7
+	var window_top := 3.3
+	var pillar_width := 1.0
+	var opening_width := room_width - pillar_width * 2.0
+	var opening_height := window_top - sill_height
+	var opening_center_y := (sill_height + window_top) * 0.5
+	var wall_z := half_depth
+	_add_box(self, "RearWallSill", Vector3(room_width, sill_height, 0.2), Vector3(0.0, sill_height * 0.5, wall_z), _hull, true)
+	_add_box(self, "RearWallHeader", Vector3(room_width, 3.5 - window_top, 0.2), Vector3(0.0, (window_top + 3.5) * 0.5, wall_z), _hull, true)
+	_add_box(self, "RearWallPortPillar", Vector3(pillar_width, opening_height, 0.2), Vector3(-(half_width - pillar_width * 0.5), opening_center_y, wall_z), _hull, true)
+	_add_box(self, "RearWallStarboardPillar", Vector3(pillar_width, opening_height, 0.2), Vector3(half_width - pillar_width * 0.5, opening_center_y, wall_z), _hull, true)
+	# Nearly invisible glass so the view stays clear; it still keeps the player inside the ship.
+	var glass := _material(Color(0.55, 0.82, 0.95, 0.05), 0.0, 0.05)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_add_box(self, "ViewportGlass", Vector3(opening_width, opening_height, 0.06), Vector3(0.0, opening_center_y, wall_z), glass, true)
+	_add_box(self, "ViewportLedge", Vector3(opening_width, 0.08, 0.5), Vector3(0.0, sill_height + 0.04, wall_z - 0.3), _steel)
+	_add_box(self, "ViewportFrameTop", Vector3(opening_width, 0.06, 0.28), Vector3(0.0, window_top - 0.03, wall_z - 0.04), _accent)
+	_add_box(self, "ViewportMullionPort", Vector3(0.12, opening_height, 0.12), Vector3(-opening_width / 6.0, opening_center_y, wall_z - 0.05), _steel)
+	_add_box(self, "ViewportMullionStarboard", Vector3(0.12, opening_height, 0.12), Vector3(opening_width / 6.0, opening_center_y, wall_z - 0.05), _steel)
+	var sunlight := OmniLight3D.new()
+	sunlight.name = "SunlightSpill"
+	sunlight.position = Vector3(-4.0, 2.8, wall_z - 1.0)
+	sunlight.light_color = Color(1.0, 0.86, 0.58)
+	sunlight.light_energy = 1.1
+	sunlight.omni_range = 11.0
+	sunlight.shadow_enabled = false
+	add_child(sunlight)
+	_build_space_backdrop(wall_z)
+
+
+func _build_space_backdrop(wall_z: float) -> void:
+	# Procedural and texture-free (no imported assets) so it stays light for Android.
+	var backdrop := Node3D.new()
+	backdrop.name = "SpaceBackdrop"
+	backdrop.position = Vector3(0.0, 0.0, wall_z)
+	add_child(backdrop)
+	_build_backdrop_stars(backdrop)
+	_build_backdrop_sun(backdrop)
+	_build_backdrop_galaxies(backdrop)
+
+
+func _build_backdrop_stars(parent: Node3D) -> void:
+	var star_count := 320
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7007
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.8, 0.8)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.billboard_keep_scale = true
+	material.vertex_color_use_as_albedo = true
+	quad.material = material
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = quad
+	multimesh.instance_count = star_count
+	for index in range(star_count):
+		var direction := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.25, 0.8), rng.randf_range(0.35, 1.0)).normalized()
+		var star_scale := rng.randf_range(0.5, 1.4)
+		multimesh.set_instance_transform(index, Transform3D(Basis().scaled(Vector3.ONE * star_scale), direction * rng.randf_range(150.0, 220.0)))
+		var tint := rng.randf()
+		multimesh.set_instance_color(index, Color(0.8 + 0.2 * tint, 0.85, 1.0 - 0.25 * tint))
+	var stars := MultiMeshInstance3D.new()
+	stars.name = "Stars"
+	stars.multimesh = multimesh
+	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(stars)
+
+
+func _build_backdrop_sun(parent: Node3D) -> void:
+	var sun_position := Vector3(-7.0, 3.0, 75.0)
+	var sun_material := StandardMaterial3D.new()
+	sun_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sun_material.albedo_color = Color(1.0, 0.93, 0.68)
+	var sphere := SphereMesh.new()
+	sphere.radius = 4.5
+	sphere.height = 9.0
+	sphere.radial_segments = 24
+	sphere.rings = 12
+	var sun := MeshInstance3D.new()
+	sun.name = "Sun"
+	sun.mesh = sphere
+	sun.material_override = sun_material
+	sun.position = sun_position
+	sun.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(sun)
+	var corona := _make_glow_texture(Color(1.0, 0.82, 0.45, 0.55), Color(1.0, 0.55, 0.2, 0.0))
+	_add_backdrop_sprite(parent, "SunCorona", corona, 40.0, sun_position + Vector3(0.0, 0.0, 2.0))
+	var halo := _make_glow_texture(Color(1.0, 0.97, 0.8, 0.9), Color(1.0, 0.85, 0.5, 0.0))
+	_add_backdrop_sprite(parent, "SunHalo", halo, 18.0, sun_position + Vector3(0.0, 0.0, 2.0))
+
+
+func _build_backdrop_galaxies(parent: Node3D) -> void:
+	var galaxy_a := _make_galaxy_texture(Color(1.0, 0.9, 0.7), Color(0.45, 0.6, 1.0), 2, 3.2, 0.6, 0.5, 11)
+	_add_backdrop_sprite(parent, "GalaxyAndromeda", galaxy_a, 42.0, Vector3(10.0, 7.0, 120.0))
+	var galaxy_b := _make_galaxy_texture(Color(1.0, 0.82, 0.9), Color(0.8, 0.5, 1.0), 2, 2.6, 0.35, -0.4, 23)
+	_add_backdrop_sprite(parent, "GalaxyPurple", galaxy_b, 34.0, Vector3(-24.0, 12.0, 135.0))
+	var galaxy_c := _make_galaxy_texture(Color(0.9, 1.0, 1.0), Color(0.4, 0.9, 1.0), 3, 3.8, 0.8, 1.1, 37)
+	_add_backdrop_sprite(parent, "GalaxyCyan", galaxy_c, 26.0, Vector3(30.0, 16.0, 150.0))
+
+
+func _add_backdrop_sprite(parent: Node3D, node_name: String, texture: Texture2D, sprite_size: float, sprite_position: Vector3) -> MeshInstance3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.albedo_texture = texture
+	var quad := QuadMesh.new()
+	quad.size = Vector2(sprite_size, sprite_size)
+	var sprite := MeshInstance3D.new()
+	sprite.name = node_name
+	sprite.mesh = quad
+	sprite.material_override = material
+	sprite.position = sprite_position
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(sprite)
+	return sprite
+
+
+func _make_glow_texture(inner: Color, outer: Color) -> GradientTexture2D:
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+	gradient.colors = PackedColorArray([inner, inner.lerp(outer, 0.55), outer])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(0.5, 0.0)
+	texture.width = 128
+	texture.height = 128
+	return texture
+
+
+func _make_galaxy_texture(core_color: Color, arm_color: Color, arm_count: int, twist: float, tilt: float, turn: float, seed_value: int) -> ImageTexture:
+	var texture_size := 96
+	var image := Image.create_empty(texture_size, texture_size, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var center := Vector2(texture_size, texture_size) * 0.5
+	for y in range(texture_size):
+		for x in range(texture_size):
+			var offset := ((Vector2(x, y) - center) / (texture_size * 0.5)).rotated(turn)
+			offset.y /= tilt
+			var radius := offset.length()
+			if radius >= 1.0:
+				image.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+				continue
+			var angle := atan2(offset.y, offset.x)
+			var arms := pow(0.5 + 0.5 * cos(float(arm_count) * (angle - twist * log(radius + 0.05))), 3.0)
+			var disc := pow(1.0 - radius, 1.6) * (0.2 + 0.8 * arms)
+			var core := exp(-radius * radius * 18.0)
+			var speckle := rng.randf() * 0.12 * (1.0 - radius)
+			var alpha := clampf(disc + core + speckle, 0.0, 1.0)
+			var color := arm_color.lerp(core_color, clampf(core * 1.4, 0.0, 1.0))
+			image.set_pixel(x, y, Color(color.r, color.g, color.b, alpha))
+	return ImageTexture.create_from_image(image)
