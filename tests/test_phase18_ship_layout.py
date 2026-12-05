@@ -52,6 +52,11 @@ class ShipLayoutTests(unittest.TestCase):
         self.assertIn('control.set_meta("interaction_kind", "door_control")', deck)
         self.assertIn('control.set_meta("door_controller", controller)', deck)
 
+    def test_maintenance_corridor_builder_is_declared_once_without_recursive_wrapper(self):
+        deck = (ROOT / "scripts" / "engineering_deck.gd").read_text()
+        self.assertEqual(deck.count("func _build_maintenance_corridor() -> void:"), 1)
+        self.assertNotIn("func _build_ship_layout() -> void:", deck)
+
 
 if __name__ == "__main__":
     unittest.main()
