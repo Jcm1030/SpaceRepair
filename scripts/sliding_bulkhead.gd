@@ -3,6 +3,8 @@ extends Node3D
 @export var left_panel_path: NodePath = ^"LeftPanel"
 @export var right_panel_path: NodePath = ^"RightPanel"
 @export var initially_open: bool = true
+@export var open_offset: float = 2.0
+@export var closed_offset: float = 0.69
 
 var is_open: bool = true
 var _left_panel: StaticBody3D
@@ -29,8 +31,8 @@ func set_open(open_state: bool, animate: bool = true) -> void:
 	is_open = open_state
 	if _motion != null and _motion.is_running():
 		_motion.kill()
-	var left_target := -2.0 if is_open else -0.69
-	var right_target := 2.0 if is_open else 0.69
+	var left_target := -open_offset if is_open else -closed_offset
+	var right_target := open_offset if is_open else closed_offset
 	if not animate:
 		_left_panel.position.x = left_target
 		_right_panel.position.x = right_target
