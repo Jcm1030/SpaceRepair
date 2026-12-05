@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ship_section.gd" id="1_section"]
+
+[node name="MedicalBay" type="Node3D"]
+script = ExtResource("1_section")
+section_title = "MEDICAL BAY"
+section_code = "MEDICAL"
+repair_task_id = ""
+room_width = 10
+accent_color = Color(0.3, 0.85, 1.0)
+station_description = "Inspect damaged medical equipment and emergency treatment systems."
