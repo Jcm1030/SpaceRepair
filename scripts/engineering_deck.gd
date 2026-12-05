@@ -358,9 +358,9 @@ func _build_maintenance_corridor() -> void:
 	# The far bulkhead is a two-panel door; its wider travel clears the 4.4 m route.
 	var far_door_controller := Node3D.new()
 	far_door_controller.name = "CrewQuartersBulkhead"
-	var far_left_panel := _add_box(far_door_controller, "LeftPanel", Vector3(2.2, 3.2, 0.16), Vector3(-1.1, 1.6, 0.0), _steel_material, true) as StaticBody3D
-	var far_right_panel := _add_box(far_door_controller, "RightPanel", Vector3(2.2, 3.2, 0.16), Vector3(1.1, 1.6, 0.0), _steel_material, true) as StaticBody3D
-	_add_box(far_left_panel, "PanelInset", Vector3(1.98, 2.86, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
+	var far_left_panel := _add_box(far_door_controller, "LeftPanel", Vector3(2.2, 3.3, 0.16), Vector3(-1.1, 1.65, 0.0), _steel_material, true) as StaticBody3D
+	var far_right_panel := _add_box(far_door_controller, "RightPanel", Vector3(2.2, 3.3, 0.16), Vector3(1.1, 1.65, 0.0), _steel_material, true) as StaticBody3D
+	_add_box(far_left_panel, "PanelInset", Vector3(1.98, 2.96, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
 	_add_box(far_right_panel, "PanelInset", Vector3(1.98, 2.86, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
 	far_door_controller.position = Vector3(0.0, 0.0, 26.15)
 	far_door_controller.set_script(load("res://scripts/sliding_bulkhead.gd"))
