@@ -1,5 +1,7 @@
 extends Node3D
 
+const CREW_QUARTERS_SCENE: PackedScene = preload("res://scenes/crew_quarters.tscn")
+
 # Phase 2: lightweight procedural engineering-deck environment.
 # Geometry is generated once when the scene enters the tree.
 
@@ -353,12 +355,30 @@ func _build_maintenance_corridor() -> void:
 	door_control.set_meta("door_controller", entrance_door)
 	_add_box(door_control, "ControlScreen", Vector3(0.19, 0.22, 0.035), Vector3(0.0, 0.08, -0.09), _cyan_material)
 
-	# The far bulkhead is a solid, interactable barrier until a later ship section is built.
-	var far_door := _add_box(self, "MaintenanceFarBulkhead", Vector3(4.15, 2.85, 0.24), Vector3(0.0, 1.425, 25.55), _steel_material, true) as StaticBody3D
-	far_door.add_to_group("interactable")
-	far_door.set_meta("interaction_title", "MAINTENANCE ACCESS // SEALED")
-	far_door.set_meta("interaction_description", "Access restricted. The adjacent ship section is not yet cleared.")
-	far_door.set_meta("interaction_kind", "locked_door")
-	_add_box(far_door, "FarDoorInset", Vector3(3.85, 2.55, 0.045), Vector3(0.0, 0.0, -0.145), _panel_material)
-	_add_box(far_door, "FarDoorStatus", Vector3(0.9, 0.07, 0.035), Vector3(0.0, 0.95, -0.18), _amber_material)
+	# The far bulkhead is a two-panel door; its wider travel clears the 4.4 m route.
+	var far_door_controller := Node3D.new()
+	far_door_controller.name = "CrewQuartersBulkhead"
+	var far_left_panel := _add_box(far_door_controller, "LeftPanel", Vector3(2.2, 3.2, 0.16), Vector3(-1.1, 1.6, 0.0), _steel_material, true) as StaticBody3D
+	var far_right_panel := _add_box(far_door_controller, "RightPanel", Vector3(2.2, 3.2, 0.16), Vector3(1.1, 1.6, 0.0), _steel_material, true) as StaticBody3D
+	_add_box(far_left_panel, "PanelInset", Vector3(1.98, 2.86, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
+	_add_box(far_right_panel, "PanelInset", Vector3(1.98, 2.86, 0.035), Vector3(0.0, 0.0, -0.1), _panel_material)
+	far_door_controller.position = Vector3(0.0, 0.0, 26.15)
+	far_door_controller.set_script(load("res://scripts/sliding_bulkhead.gd"))
+	far_door_controller.set("initially_open", false)
+	far_door_controller.set("open_offset", 3.35)
+	far_door_controller.set("closed_offset", 1.1)
+
+	var far_door_control := _add_box(self, "CrewQuartersDoorControl", Vector3(0.24, 0.5, 0.14), Vector3(1.82, 1.42, 25.25), _panel_light_material, true) as StaticBody3D
+	far_door_control.add_to_group("interactable")
+	far_door_control.set_meta("interaction_title", "CREW QUARTERS BULKHEAD")
+	far_door_control.set_meta("interaction_description", "Bulkhead sealed. Operate to enter the crew quarters.")
+	far_door_control.set_meta("interaction_kind", "door_control")
+	far_door_control.set_meta("door_controller", far_door_controller)
+	_add_box(far_door_control, "ControlScreen", Vector3(0.16, 0.22, 0.035), Vector3(0.0, 0.08, -0.09), _cyan_material)
+
 	add_child(entrance_door)
+	add_child(far_door_controller)
+	var crew_quarters := CREW_QUARTERS_SCENE.instantiate() as Node3D
+	crew_quarters.name = "CrewQuarters"
+	crew_quarters.position = Vector3(0.0, 0.0, 33.65)
+	add_child(crew_quarters)
