@@ -1,7 +1,7 @@
 # Crew Quarters — Design
 
 Date: 2026-12-05
-Status: Draft — awaiting approval
+Status: Approved
 
 ## Intent
 
