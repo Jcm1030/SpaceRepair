@@ -7,7 +7,7 @@
 - Successful completion restores the Electrical Station and updates its status/HUD.
 
 ## Validation
-- Focused static Python source-contract tests: 6/6 passed in the isolated scratch workspace; the tested UI and test files were hash-checked against the committed GitHub blobs.
+- Focused static Python source-contract tests: 7/7 passed in the isolated scratch workspace; the tested UI and test files were hash-checked against the committed GitHub blobs.
 - Player/deck integration was checked against the fetched source and committed diff. A full repository checkout was not available for running every existing test.
 - Godot GDScript parsing and Android runtime testing are still required; no Godot CLI is available in the Debian PRoot environment.
 
