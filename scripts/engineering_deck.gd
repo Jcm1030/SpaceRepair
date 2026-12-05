@@ -368,7 +368,8 @@ func _build_maintenance_corridor() -> void:
 	far_door_controller.set("open_offset", 3.35)
 	far_door_controller.set("closed_offset", 1.1)
 
-	var far_door_control := _add_box(self, "CrewQuartersDoorControl", Vector3(0.36, 0.58, 0.12), Vector3(1.98, 1.42, 25.25), _panel_light_material, true, PI / 2.0) as StaticBody3D
+	# Mount the control flush against the corridor's starboard wall (inner face x=2.1).
+	var far_door_control := _add_box(self, "CrewQuartersDoorControl", Vector3(0.36, 0.58, 0.16), Vector3(2.02, 1.42, 25.25), _panel_light_material, true, PI / 2.0) as StaticBody3D
 	far_door_control.add_to_group("interactable")
 	far_door_control.set_meta("interaction_title", "CREW QUARTERS BULKHEAD")
 	far_door_control.set_meta("interaction_description", "Crew quarters bulkhead sealed. Operate this wall control to open it.")
