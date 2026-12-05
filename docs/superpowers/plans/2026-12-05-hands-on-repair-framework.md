@@ -13,11 +13,11 @@
 - Route Electrical Station interaction to the task UI after the existing toolkit check.
 - On task completion, set station progress to 100%, update its light, and refresh HUD/interaction state.
 - Preserve generic behavior for Life Support and Engine Control.
-- Extend static source-contract tests to cover integration.
+- Test the repair UI's source contract; separately inspect the fetched player/deck source for task registration and completion wiring.
 
 ## Task 3 — Documentation and review
 - Add a phase report and review all changed files for task-state, pause-state, signal, and interaction regressions.
-- Run the focused Python tests and all existing repository Python tests available in the checkout.
+- Run the focused Python source-contract tests in the available scratch workspace; run the full repository suite when a full checkout is available.
 - Record that Godot parsing/runtime could not be executed in Debian because Godot CLI is not installed; request Android Godot editor validation.
 
 ## Interfaces

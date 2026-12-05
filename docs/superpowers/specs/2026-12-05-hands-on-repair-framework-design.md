@@ -16,12 +16,13 @@ Make ship restoration a hands-on activity rather than completing systems by repe
 - The task requires the existing Repair Toolkit.
 
 ## Interaction mapping
-| Damaged wire | Correct port |
+| Damaged wire | Match tag | Correct port |
+|---|---|---|---|
 |---|---|
-| BUS A | PORT 03 |
-| BUS B | PORT 01 |
-| AUX | PORT 04 |
-| RETURN | PORT 02 |
+| BUS A | ▲ AMBER | PORT 03 |
+| BUS B | ■ CYAN | PORT 01 |
+| AUX | ● GREEN | PORT 04 |
+| RETURN | ◆ WHITE | PORT 02 |
 
 ## Architecture
 - `scripts/repair_task_ui.gd` owns the shared task panel, touch buttons, selection state, completed-connection state, and completion signal.
