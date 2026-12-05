@@ -62,7 +62,7 @@ class ShipLayoutTests(unittest.TestCase):
     def test_room_scene_colors_include_explicit_alpha_for_tscn_parser(self):
         for filename in ["life_support_room.tscn", "medical_bay.tscn", "engine_room.tscn", "communications_room.tscn", "command_deck.tscn"]:
             scene = (ROOT / "scenes" / filename).read_text()
-            match = re.search(r"^accent_color = Color\\(([^)]*)\\)$", scene, re.MULTILINE)
+            match = re.search(r"^accent_color = Color\(([^)]*)\)$", scene, re.MULTILINE)
             self.assertIsNotNone(match, filename)
             self.assertEqual(len(match.group(1).split(",")), 4, filename)
 
