@@ -85,7 +85,7 @@ func _build_shell() -> void:
 	_add_box(self, "RearWall", Vector3(10.0, 3.5, 0.2), Vector3(0.0, 1.75, 8.65), _hull, true)
 	_add_box(self, "EntrancePortWall", Vector3(2.8, 3.5, 0.2), Vector3(-3.6, 1.75, -8.15), _hull, true)
 	_add_box(self, "EntranceStarboardWall", Vector3(2.8, 3.5, 0.2), Vector3(3.6, 1.75, -8.15), _hull, true)
-	_add_box(self, "EntranceHeader", Vector3(4.4, 0.3, 0.2), Vector3(0.0, 3.35, -8.15), _hull, true)
+	_add_box(self, "EntranceHeader", Vector3(4.4, 0.1, 0.2), Vector3(0.0, 3.45, -8.15), _hull, true)
 	_add_box(self, "Ceiling", Vector3(10.0, 0.2, 17.0), Vector3(0.0, 3.5, 0.25), _dark, true)
 	_add_box(self, "CenterWalkway", Vector3(2.4, 0.025, 15.2), Vector3(0.0, 0.015, 0.2), _steel)
 	_add_box(self, "WalkwayGuide", Vector3(0.045, 0.03, 14.8), Vector3(0.0, 0.035, 0.2), _cyan)
