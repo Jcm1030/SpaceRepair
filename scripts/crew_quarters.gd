@@ -93,7 +93,8 @@ func _build_shell() -> void:
 
 func _build_cabins() -> void:
 	# Open cabin bays flank a clear central route.
-	for side in [-1.0, 1.0]:
+	for cabin_side in range(2):
+		var side := -1.0 if cabin_side == 0 else 1.0
 		var x := side * 3.45
 		for index in range(2):
 			var z := -3.4 + float(index) * 5.0
