@@ -34,6 +34,8 @@ var is_pause_settings_open: bool = false
 var mission_complete_overlay: ColorRect
 var mission_completed: bool = false
 var terminal_overlay: ColorRect
+var terminal_eyebrow_label: Label
+var terminal_heading_label: Label
 var terminal_report_label: Label
 var terminal_page_label: Label
 var terminal_previous_button: Button
@@ -635,17 +637,17 @@ func _build_terminal_ui(layer: CanvasLayer) -> void:
 	content.add_theme_constant_override("separation", 12)
 	margin.add_child(content)
 
-	var eyebrow := Label.new()
-	eyebrow.text = "AURORA-7 // ENGINEERING ARCHIVE"
-	eyebrow.add_theme_color_override("font_color", Color("#36D6F2"))
-	eyebrow.add_theme_font_size_override("font_size", 12)
-	content.add_child(eyebrow)
+	terminal_eyebrow_label = Label.new()
+	terminal_eyebrow_label.text = "AURORA-7 // ENGINEERING ARCHIVE"
+	terminal_eyebrow_label.add_theme_color_override("font_color", Color("#36D6F2"))
+	terminal_eyebrow_label.add_theme_font_size_override("font_size", 12)
+	content.add_child(terminal_eyebrow_label)
 
-	var heading := Label.new()
-	heading.text = "DATA ARCHIVE"
-	heading.add_theme_color_override("font_color", Color("#E8F0F5"))
-	heading.add_theme_font_size_override("font_size", 25)
-	content.add_child(heading)
+	terminal_heading_label = Label.new()
+	terminal_heading_label.text = "DATA ARCHIVE"
+	terminal_heading_label.add_theme_color_override("font_color", Color("#E8F0F5"))
+	terminal_heading_label.add_theme_font_size_override("font_size", 25)
+	content.add_child(terminal_heading_label)
 
 	terminal_report_label = Label.new()
 	terminal_report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -684,6 +686,27 @@ func _build_terminal_ui(layer: CanvasLayer) -> void:
 	content.add_child(close_button)
 
 	_update_terminal_record()
+
+
+func _open_engineering_terminal() -> void:
+	terminal_eyebrow_label.text = "AURORA-7 // ENGINEERING ARCHIVE"
+	terminal_heading_label.text = "DATA ARCHIVE"
+	terminal_previous_button.visible = true
+	terminal_next_button.visible = true
+	_update_terminal_record()
+	terminal_overlay.visible = true
+	get_tree().paused = true
+
+
+func _open_crew_terminal() -> void:
+	terminal_eyebrow_label.text = "AURORA-7 // CREW SECURITY ARCHIVE"
+	terminal_heading_label.text = "RECOVERED CREW LOG"
+	terminal_report_label.text = "PERSONNEL ENTRY 019 // QUARTERS SUPERVISOR J. SATO\n2189.10.14 // 03:26 SHIP TIME\n\nWe heard the signal again during the night cycle. This time the relay answered before anyone transmitted. It repeated names from the crew roster.\n\nSecurity ordered everyone to remain in their quarters and stay clear of the restricted section. ORPHEUS says the lockout is temporary. No one has explained why the door was sealed from the other side.\n\n[ENTRY TERMINATED — REMAINING DATA CORRUPTED]"
+	terminal_page_label.text = "RECOVERED ENTRY // 01"
+	terminal_previous_button.visible = false
+	terminal_next_button.visible = false
+	terminal_overlay.visible = true
+	get_tree().paused = true
 
 
 func _terminal_records() -> Array[Dictionary]:
@@ -901,8 +924,9 @@ func _interact() -> void:
 		else:
 			prompt_label.text = "TOOLKIT ALREADY COLLECTED"
 	elif kind == "terminal":
-		terminal_overlay.visible = true
-		get_tree().paused = true
+		_open_engineering_terminal()
+	elif kind == "crew_terminal":
+		_open_crew_terminal()
 	elif kind == "door_control":
 		var door_controller: Node = current_target.get_meta("door_controller") as Node
 		if is_instance_valid(door_controller) and door_controller.has_method("toggle_door"):
