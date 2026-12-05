@@ -9,7 +9,7 @@ class LifeSupportPressureRepairTests(unittest.TestCase):
         script = (ROOT / "scripts" / "repair_task_ui.gd").read_text()
         self.assertIn('"life_support_pressure":', script)
         self.assertIn('"type": "valve_sequence"', script)
-        self.assertIn('"valve": "BYPASS ISOLATION", "position": "CLOSED", "index": 0', script)
+        self.assertIn('"valve": "BYPASS ISOLATION", "position": "CLOSED", "index": 0, "initial_index": 2', script)
         self.assertIn('"valve": "OXYGEN INTAKE", "position": "OPEN", "index": 2', script)
         self.assertIn('"valve": "PRESSURE REGULATOR", "position": "HALF", "index": 1', script)
         self.assertIn('"valve": "DISTRIBUTION", "position": "OPEN", "index": 2', script)
@@ -19,7 +19,9 @@ class LifeSupportPressureRepairTests(unittest.TestCase):
         self.assertIn('const VALVE_POSITIONS: Array[String] = ["CLOSED", "HALF", "OPEN"]', script)
         self.assertIn('(_valve_position_index + 1) % VALVE_POSITIONS.size()', script)
         self.assertIn('if _valve_position_index != expected_index:', script)
-        self.assertIn('return\n\n\tcompleted_count += 1', script)
+        self.assertIn('PRESSURE WARNING:', script)
+        self.assertIn('if _valve_position_index != expected_index:', script)
+        self.assertIn('completed_count += 1', script)
 
     def test_correct_valve_steps_persist_when_panel_reopens(self):
         script = (ROOT / "scripts" / "repair_task_ui.gd").read_text()

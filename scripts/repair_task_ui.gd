@@ -18,10 +18,10 @@ const TASKS: Dictionary = {
 		"instruction": "Restore oxygen flow in the correct order. Rotate each valve to the requested position, then lock it in.",
 		"type": "valve_sequence",
 		"steps": [
-			{"valve": "BYPASS ISOLATION", "position": "CLOSED", "index": 0},
-			{"valve": "OXYGEN INTAKE", "position": "OPEN", "index": 2},
-			{"valve": "PRESSURE REGULATOR", "position": "HALF", "index": 1},
-			{"valve": "DISTRIBUTION", "position": "OPEN", "index": 2}
+			{"valve": "BYPASS ISOLATION", "position": "CLOSED", "index": 0, "initial_index": 2},
+			{"valve": "OXYGEN INTAKE", "position": "OPEN", "index": 2, "initial_index": 0},
+			{"valve": "PRESSURE REGULATOR", "position": "HALF", "index": 1, "initial_index": 2},
+			{"valve": "DISTRIBUTION", "position": "OPEN", "index": 2, "initial_index": 0}
 		]
 	}
 }
@@ -81,7 +81,10 @@ func open_task(task_id: String) -> void:
 	if task_type == "valve_sequence":
 		if not _completed_valve_steps.has(task_id):
 			_completed_valve_steps[task_id] = 0
-		_valve_position_index = 0
+		var valve_steps: Array = TASKS[task_id]["steps"]
+		var valve_step_index := int(_completed_valve_steps.get(task_id, 0))
+		_valve_position_index = int(valve_steps[valve_step_index].get("initial_index", 0)) if valve_step_index < valve_steps.size() else 0
+		_status_label.text = "DIAGNOSTIC: OXYGEN PRESSURE UNSTABLE"
 		_refresh_valve_task()
 	else:
 		if not _completed_connections.has(task_id):
@@ -281,7 +284,8 @@ func _confirm_valve_position() -> void:
 	completed_count += 1
 	_completed_valve_steps[_active_task_id] = completed_count
 	_status_label.text = "%s VALVE LOCKED AT %s." % [str(step["valve"]), str(step["position"])]
-	_valve_position_index = 0
+	if completed_count < steps.size():
+		_valve_position_index = int(steps[completed_count].get("initial_index", 0))
 	_refresh_valve_task()
 	if completed_count == steps.size():
 		_status_label.text = "OXYGEN PRESSURE STABLE // LIFE SUPPORT RESTORED"
