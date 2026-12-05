@@ -28,6 +28,11 @@ class HandsOnRepairTests(unittest.TestCase):
         self.assertIn('_heading_label.text = str(TASKS[task_id]["title"])', script)
         self.assertIn('_instruction_label.text = str(TASKS[task_id]["instruction"])', script)
 
+    def test_connection_state_variables_are_unambiguous(self):
+        script = (ROOT / "scripts" / "repair_task_ui.gd").read_text()
+        self.assertIn('var source_connected: bool', script)
+        self.assertIn('var port_connected: bool', script)
+
     def test_correct_connections_are_retained_and_completion_is_signalled(self):
         script = (ROOT / "scripts" / "repair_task_ui.gd").read_text()
         self.assertIn('var _completed_connections: Dictionary = {}', script)

@@ -212,9 +212,9 @@ func _refresh_buttons() -> void:
 	var completed: Array = _completed_connections.get(_active_task_id, [])
 	for source in wiring.keys():
 		var source_button := _source_buttons[source] as Button
-		var is_connected: bool = completed.has(source)
-		source_button.disabled = is_connected
-		if is_connected:
+		var source_connected: bool = completed.has(source)
+		source_button.disabled = source_connected
+		if source_connected:
 			source_button.text = "%s  %s  [CONNECTED]" % [source, WIRE_MARKERS[source]]
 		elif source == _selected_source:
 			source_button.text = "%s  %s  [SELECTED]" % [source, WIRE_MARKERS[source]]
@@ -223,12 +223,12 @@ func _refresh_buttons() -> void:
 
 	for port in _destination_buttons.keys():
 		var destination_button := _destination_buttons[port] as Button
-		var is_connected := false
+		var port_connected: bool = false
 		for source in completed:
 			if str(wiring[source]) == str(port):
-				is_connected = true
+				port_connected = true
 				break
-		destination_button.disabled = is_connected
-		destination_button.text = "%s  %s  [LOCKED]" % [port, PORT_MARKERS[port]] if is_connected else "%s  %s" % [port, PORT_MARKERS[port]]
+		destination_button.disabled = port_connected
+		destination_button.text = "%s  %s  [LOCKED]" % [port, PORT_MARKERS[port]] if port_connected else "%s  %s" % [port, PORT_MARKERS[port]]
 
 	_progress_label.text = "CIRCUITS CONNECTED: %d / %d" % [completed.size(), wiring.size()]
